@@ -1,0 +1,28 @@
+{
+  "name": "cgs-search-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ㅊㄱㅅ 자료검색 - 로그인 없이 키워드로 자료와 이미지를 찾는 공개 검색 앱",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "android:sync": "npm run build && npx cap sync android",
+    "android:open": "npx cap open android",
+    "icons": "npx @capacitor/assets generate --android --iconBackgroundColor \"#0B192E\" --splashBackgroundColor \"#0B192E\" --splashBackgroundColorDark \"#0B192E\""
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@supabase/supabase-js": "^2.47.10",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}

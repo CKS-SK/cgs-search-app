@@ -1,0 +1,12 @@
+{
+  "appId": "com.cgs.knowledgesearch",
+  "appName": "ㅊㄱㅅ 자료검색",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0B192E"
+  }
+}

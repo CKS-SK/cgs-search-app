@@ -1,0 +1,26 @@
+# 의존성 / 빌드 산출물
+node_modules/
+dist/
+.build-tmp/
+
+# 환경 변수 (실제 키는 절대 올리지 마세요)
+.env
+.env.local
+
+# 안드로이드 빌드 캐시
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/key.properties
+
+# 서명 키 (절대 공유하지 마세요)
+*.jks
+*.keystore
+
+# OS / 편집기
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
