@@ -54,6 +54,83 @@ function highlight(text, tokens) {
     .map((part, index) => (part && tester.test(part) ? <mark key={index}>{part}</mark> : part))
 }
 
+/**
+ * 주소 끝에 붙은 마침표·쉼표·짝이 맞지 않는 괄호 같은 문장부호를 링크에서 떼어 냅니다.
+ * (예: "...install.do." → 주소 + ".")
+ */
+function splitUrlPunctuation(url) {
+  let core = url
+  let tail = ''
+  const pairs = { ')': '(', ']': '[', '}': '{' }
+  for (;;) {
+    const last = core.slice(-1)
+    if (!last) break
+    if ('.,;:!?…\'"”’'.includes(last)) {
+      core = core.slice(0, -1)
+      tail = last + tail
+      continue
+    }
+    if (pairs[last]) {
+      const opened = core.split(pairs[last]).length - 1
+      const closed = core.split(last).length - 1
+      if (closed > opened) {
+        core = core.slice(0, -1)
+        tail = last + tail
+        continue
+      }
+    }
+    break
+  }
+  return [core, tail]
+}
+
+// 본문에서 http:// 또는 https:// 로 시작하는 주소만 골라냅니다.
+const URL_PATTERN = /https?:\/\/[^\s<>"'`]+/gi
+
+/**
+ * 본문을 그리면서 http(s) 주소는 새 창으로 열리는 링크로, 나머지 글은 평소처럼
+ * 검색어 강조를 적용해 돌려줍니다.
+ * 카드에 클릭 이벤트가 생겨도 링크를 누를 때 카드가 접히지 않도록 전파를 막습니다.
+ */
+function renderRich(text, tokens) {
+  const source = String(text || '')
+  if (!source) return null
+
+  const nodes = []
+  const pattern = new RegExp(URL_PATTERN.source, 'gi')
+  let cursor = 0
+  let match
+
+  while ((match = pattern.exec(source)) !== null) {
+    const before = source.slice(cursor, match.index)
+    if (before) nodes.push(<span key={`t${nodes.length}`}>{highlight(before, tokens)}</span>)
+
+    const [href, tail] = splitUrlPunctuation(match[0])
+    if (href) {
+      nodes.push(
+        <a
+          key={`a${nodes.length}`}
+          className="body-link"
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {href}
+        </a>
+      )
+    }
+    if (tail) nodes.push(<span key={`t${nodes.length}`}>{tail}</span>)
+
+    cursor = match.index + match[0].length
+  }
+
+  const remaining = source.slice(cursor)
+  if (remaining) nodes.push(<span key={`t${nodes.length}`}>{highlight(remaining, tokens)}</span>)
+
+  return nodes
+}
+
 function formatDate(iso) {
   if (!iso) return ''
   const date = new Date(iso)
@@ -216,7 +293,7 @@ function ItemCard({ item, tokens, onTagClick, onOpenImage }) {
 
         {body ? (
           <p className={expanded || !longBody ? 'card-body' : 'card-body clamped'}>
-            {highlight(body, tokens)}
+            {renderRich(body, tokens)}
           </p>
         ) : null}
 

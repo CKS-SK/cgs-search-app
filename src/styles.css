@@ -433,6 +433,23 @@ mark {
   overflow: hidden;
 }
 
+/* 본문 속 주소 링ㅤ크 */
+.card-body .body-link {
+  color: var(--navy-700);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+.card-body .body-link:active {
+  color: var(--navy-900);
+  background: var(--ice-soft);
+  border-radius: 4px;
+}
+
 .card-foot {
   display: flex;
   align-items: center;
@@ -1259,6 +1276,10 @@ mark {
 
   .card-body {
     color: #c3cede;
+  }
+
+  .card-body .body-link {
+    color: var(--ice);
   }
 
   .chip {
