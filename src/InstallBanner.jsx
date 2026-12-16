@@ -176,7 +176,9 @@ export default function InstallBanner({ onInstalled }) {
         <strong>{mode === 'prompt' ? '앱으로 바로 설치하기' : '앱처럼 설치해서 쓰기'}</strong>
         <p>
           {mode === 'prompt'
-            ? '홈 화면에 아이콘으로 추가돼요. 주소창 없이 전체 화면으로 열려요.'
+            ? env.current.ios || env.current.android
+              ? '홈 화면에 아이콘으로 추가돼요. 주소창 없이 전체 화면으로 열려요.'
+              : '앱 목록에 추가돼요. 주소창 없이 창 하나로 열려요.'
             : guideText}
         </p>
         {mode === 'prompt' ? (

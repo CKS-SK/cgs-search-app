@@ -9,6 +9,8 @@ import './styles.css'
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return
   if (!/^https?:$/.test(window.location.protocol)) return
+  // 네이티브 앱(Capacitor WebView)은 APK 업데이트 후 옛 번들이 캐시에 남지 않도록 등록하지 않습니다.
+  if (window.Capacitor?.isNativePlatform?.()) return
 
   const swUrl = new URL(`${import.meta.env.BASE_URL}sw.js`, document.baseURI).href
   navigator.serviceWorker
