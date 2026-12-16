@@ -979,7 +979,7 @@ export default function App() {
   }, [showToast])
 
   const handleAppInstalled = useCallback(() => {
-    showToast('앱이 설치됐어요. 홈 화면의 ㅊㄱㅅ 검색 아이콘으로 바로 열 수 있어요.')
+    showToast('앱이 설치됐어요. 홈 화면의 ㅊㄱㅅ 아이콘으로 바로 열 수 있어요.')
   }, [showToast])
 
   return (
