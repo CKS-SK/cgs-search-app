@@ -208,6 +208,117 @@ mark {
   color: var(--muted);
 }
 
+/* --------------------------------------------------- 원터치 설치 배너 */
+
+.install-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 16px 0;
+  padding: 13px 12px 13px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  background:
+    radial-gradient(120% 150% at 100% 0%, rgba(96, 165, 250, 0.34), transparent 62%),
+    linear-gradient(140deg, var(--navy-700) 0%, var(--navy-900) 62%, var(--navy-950) 100%);
+  color: #fff;
+  box-shadow: 0 10px 26px rgba(11, 25, 46, 0.22);
+  animation: install-pop 0.32s ease-out;
+}
+
+@keyframes install-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.install-icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  font-size: 18px;
+  line-height: 1;
+  background: rgba(96, 165, 250, 0.18);
+  border: 1px solid rgba(96, 165, 250, 0.4);
+}
+
+.install-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.install-copy strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.install-copy p {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(226, 236, 252, 0.78);
+}
+
+.install-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 9px;
+  padding: 9px 15px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #bfdbfe, var(--ice));
+  color: var(--navy-950);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  box-shadow: 0 4px 14px rgba(96, 165, 250, 0.4);
+}
+
+.install-go:active {
+  transform: translateY(1px);
+}
+
+.install-go:disabled {
+  opacity: 0.7;
+}
+
+.install-banner-guide {
+  border-color: var(--ice-line);
+  background:
+    radial-gradient(120% 150% at 100% 0%, rgba(96, 165, 250, 0.2), transparent 60%),
+    linear-gradient(140deg, #14305a 0%, var(--navy-900) 100%);
+}
+
+.install-close {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  padding: 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(226, 236, 252, 0.65);
+}
+
+.install-close:hover,
+.install-close:active {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
 /* -------------------------------------------------------------- 검색 탭 */
 
 .pane {

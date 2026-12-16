@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured, IMAGE_BUCKET, ITEMS_TABLE } from './supabaseClient'
 import { DEMO_ITEMS } from './demoData'
 import RemoteTab from './RemoteTab'
+import InstallBanner from './InstallBanner'
 
 const DEMO_STORAGE_KEY = 'cgs-demo-items-v1'
 const MAX_UPLOAD_MB = 12
@@ -977,6 +978,10 @@ export default function App() {
     showToast('로그아웃했어요.')
   }, [showToast])
 
+  const handleAppInstalled = useCallback(() => {
+    showToast('앱이 설치됐어요. 홈 화면의 ㅊㄱㅅ 검색 아이콘으로 바로 열 수 있어요.')
+  }, [showToast])
+
   return (
     <div className="app">
       <header className="app-header">
@@ -988,6 +993,8 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      <InstallBanner onInstalled={handleAppInstalled} />
 
       {!isSupabaseConfigured && !bannerHidden ? (
         <div className="demo-banner" role="status">

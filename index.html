@@ -8,10 +8,28 @@
     />
     <meta name="theme-color" content="#0B192E" />
     <meta name="description" content="로그인 없이 키워드로 자료와 이미지를 찾는 ㅊㄱㅅ 자료검색 앱" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="ㅊㄱㅅ 검색" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="icon" type="image/png" href="./icon.png" />
     <link rel="apple-touch-icon" href="./icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>ㅊㄱㅅ 자료검색</title>
+    <script>
+      /* 설치 이벤트를 React 가 뜨기 전에 잡아 둡니다.
+         (beforeinstallprompt 는 페이지 로드 직후 한 번만 오기 때문에 놓치면 다시 오지 않습니다) */
+      window.__cgsInstallPrompt = null
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault()
+        window.__cgsInstallPrompt = event
+        window.dispatchEvent(new Event('cgs-install-available'))
+      })
+      window.addEventListener('appinstalled', function () {
+        window.__cgsInstallPrompt = null
+        window.dispatchEvent(new Event('cgs-installed'))
+      })
+    </script>
   </head>
   <body>
     <div id="root"></div>
