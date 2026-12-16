@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured, IMAGE_BUCKET, ITEMS_TABLE } from './supabaseClient'
 import { DEMO_ITEMS } from './demoData'
+import RemoteTab from './RemoteTab'
 
 const DEMO_STORAGE_KEY = 'cgs-demo-items-v1'
 const MAX_UPLOAD_MB = 12
@@ -155,6 +156,14 @@ const AdminIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 3.2 4.5 6.4v5.1c0 4.3 3.1 7.6 7.5 9.3 4.4-1.7 7.5-5 7.5-9.3V6.4L12 3.2Z" />
     <path d="M9.2 12.2 11.3 14.3 15 10.6" />
+  </svg>
+)
+
+const RemoteIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="7.5" y="2.5" width="9" height="19" rx="3" />
+    <circle cx="12" cy="6.6" r="1.5" />
+    <path d="M10 11h4M10 14h4M10 17h4" />
   </svg>
 )
 
@@ -898,7 +907,7 @@ export default function App() {
           <img src={LOGO_SRC} alt="" className="brand-logo" />
           <div>
             <h1>ㅊㄱㅅ 자료검색</h1>
-            <p>키워드 하나로 자료와 사진을 바로 찾아요</p>
+            <p>자료·사진과 Btv 리모컨 코드를 바로 찾아요</p>
           </div>
         </div>
       </header>
@@ -918,6 +927,8 @@ export default function App() {
       <main className="app-main">
         {tab === 'search' ? (
           <SearchTab items={items} loading={loading} loadError={loadError} onRetry={loadItems} />
+        ) : tab === 'remote' ? (
+          <RemoteTab showToast={showToast} />
         ) : (
           <AdminTab
             items={items}
@@ -942,6 +953,17 @@ export default function App() {
             <SearchIcon />
           </span>
           검색
+        </button>
+        <button
+          type="button"
+          className={tab === 'remote' ? 'tab active' : 'tab'}
+          onClick={() => setTab('remote')}
+          aria-current={tab === 'remote' ? 'page' : undefined}
+        >
+          <span className="tab-icon">
+            <RemoteIcon />
+          </span>
+          리모컨 코드
         </button>
         <button
           type="button"
