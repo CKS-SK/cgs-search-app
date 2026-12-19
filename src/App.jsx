@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured, IMAGE_BUCKET, ITEMS_TABLE } from './supabaseClient'
 import { DEMO_ITEMS } from './demoData'
 import RemoteTab from './RemoteTab'
+import BranchTab from './BranchTab'
 import InstallBanner from './InstallBanner'
 
 const DEMO_STORAGE_KEY = 'cgs-demo-items-v1'
@@ -242,6 +243,13 @@ const RemoteIcon = () => (
     <rect x="7.5" y="2.5" width="9" height="19" rx="3" />
     <circle cx="12" cy="6.6" r="1.5" />
     <path d="M10 11h4M10 14h4M10 17h4" />
+  </svg>
+)
+
+const BranchIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z" />
+    <circle cx="12" cy="10" r="2.5" />
   </svg>
 )
 
@@ -989,7 +997,7 @@ export default function App() {
           <img src={LOGO_SRC} alt="" className="brand-logo" />
           <div>
             <h1>ㅊㄱㅅ 자료검색</h1>
-            <p>자료·사진과 Btv 리모컨 코드를 바로 찾아요</p>
+            <p>자료·리모컨 코드·지점 주소를 바로 찾아요</p>
           </div>
         </div>
       </header>
@@ -1013,6 +1021,8 @@ export default function App() {
           <SearchTab items={items} loading={loading} loadError={loadError} onRetry={loadItems} />
         ) : tab === 'remote' ? (
           <RemoteTab showToast={showToast} />
+        ) : tab === 'branch' ? (
+          <BranchTab showToast={showToast} />
         ) : (
           <AdminTab
             items={items}
@@ -1048,6 +1058,17 @@ export default function App() {
             <RemoteIcon />
           </span>
           리모컨 코드
+        </button>
+        <button
+          type="button"
+          className={tab === 'branch' ? 'tab active' : 'tab'}
+          onClick={() => setTab('branch')}
+          aria-current={tab === 'branch' ? 'page' : undefined}
+        >
+          <span className="tab-icon">
+            <BranchIcon />
+          </span>
+          지점 안내
         </button>
         <button
           type="button"
