@@ -426,7 +426,13 @@ function ItemCard({ item, tokens, onTagClick, onOpenImage, unlocked, onUnlocked 
       <div className="card-main">
         <div className="card-title-row">
           <h3 className="card-title">{highlight(item.title, tokens)}</h3>
-          {locked ? <span className="lock-badge">🔒 비밀번호 필요</span> : null}
+          {locked ? (
+            revealed ? (
+              <span className="lock-badge lock-badge-open">🔓 열람됨</span>
+            ) : (
+              <span className="lock-badge">🔒 비밀번호 필요</span>
+            )
+          ) : null}
         </div>
 
         {(item.tags || []).length ? (
