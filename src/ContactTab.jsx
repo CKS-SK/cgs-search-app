@@ -248,7 +248,7 @@ export default function ContactTab({ showToast }) {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="팀명·번호·업무 내용으로 찾기 (예: VOD, 수원, 교환망)"
+          placeholder="팀명·번호·업무로 검색 (예: VOD, 수원)"
           aria-label="연락처 검색"
           enterKeyHint="search"
           autoComplete="off"
