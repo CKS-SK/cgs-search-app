@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import BRANCH_DATA from './data/branches.json'
 
 /**
- * 홈앤서비스(SK브로드밴드) 전국 지점 안내 (74개 지점)
+ * 홈앤서비스(SK브로드밴드) 전국 지점 안내 (지점 74곳 + 본사 1곳)
  * 원천: https://www.homenservice.com/html/Contact/contact3.html
  * 서버 없이 번들에 들어가므로 검색과 지도 링크는 즉시·오프라인으로 동작합니다.
  * (지도 그림은 OpenStreetMap embed 를 인터넷으로 불러옵니다)
@@ -181,12 +181,16 @@ function BranchCard({ branch, tokens, open, onToggleMap, onCopy }) {
         <div className="branch-meta-row">
           <dt>전화</dt>
           <dd>
-            <a className="branch-tel" href={`tel:${branch.tel}`} aria-label={`${branch.name} 전화 ${branch.tel} 걸기`}>
-              <span className="branch-tel-icon">
-                <PhoneIcon />
-              </span>
-              {mark(branch.tel, tokens)}
-            </a>
+            {branch.tel ? (
+              <a className="branch-tel" href={`tel:${branch.tel}`} aria-label={`${branch.name} 전화 ${branch.tel} 걸기`}>
+                <span className="branch-tel-icon">
+                  <PhoneIcon />
+                </span>
+                {mark(branch.tel, tokens)}
+              </a>
+            ) : (
+              <span className="branch-tel-empty">등록된 번호 없음</span>
+            )}
           </dd>
         </div>
         {branch.fax ? (

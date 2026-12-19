@@ -1650,6 +1650,12 @@ mark {
   height: 15px;
 }
 
+.branch-tel-empty {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .branch-actions {
   display: flex;
   flex-wrap: wrap;
