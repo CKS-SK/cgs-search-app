@@ -1,0 +1,78 @@
+{
+  "updatedAt": "2026-12-20",
+  "groups": [
+    {
+      "id": "field-support",
+      "name": "현장지원센터",
+      "tag": "대표",
+      "contacts": [
+        {
+          "id": "field-support-main",
+          "role": "대표번호",
+          "tel": "080-800-6791",
+          "desc": ""
+        }
+      ]
+    },
+    {
+      "id": "suwon-ops",
+      "name": "수원운용팀",
+      "tag": "운용",
+      "contacts": [
+        {
+          "id": "suwon-ops-tel",
+          "role": "전화",
+          "tel": "031-8061-8367",
+          "desc": ""
+        }
+      ]
+    },
+    {
+      "id": "media-center",
+      "name": "미디어센터",
+      "tag": "미디어",
+      "contacts": [
+        {
+          "id": "media-iptv",
+          "role": "IPTV 운용 상황실",
+          "tel": "02-6266-7925",
+          "desc": "IPTV 관련 운용 및 상황 업무"
+        },
+        {
+          "id": "media-vod",
+          "role": "VOD 검수팀",
+          "tel": "02-6266-7629",
+          "desc": "VOD 컨텐츠 \"서비스/편성\" 등 관련 문의"
+        }
+      ]
+    },
+    {
+      "id": "pstn",
+      "name": "교환망 (PSTN)",
+      "tag": "PSTN",
+      "hours": "평일 09시~18시",
+      "contacts": [
+        {
+          "id": "pstn-main",
+          "role": "일반 전화",
+          "tel": "080-836-2420",
+          "desc": "일반 전화 관련 문의"
+        }
+      ]
+    },
+    {
+      "id": "voip",
+      "name": "교환망 (VOIP)",
+      "tag": "VOIP",
+      "hours": "평일 09시~18시",
+      "contacts": [
+        {
+          "id": "voip-main",
+          "role": "디지털 전화",
+          "tel": "080-828-8281",
+          "desc": "디지털 전화 관련 문의"
+        }
+      ]
+    }
+  ]
+}

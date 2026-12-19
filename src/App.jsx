@@ -3,6 +3,7 @@ import { supabase, isSupabaseConfigured, IMAGE_BUCKET, ITEMS_TABLE } from './sup
 import { DEMO_ITEMS } from './demoData'
 import RemoteTab from './RemoteTab'
 import BranchTab from './BranchTab'
+import ContactTab from './ContactTab'
 import InstallBanner from './InstallBanner'
 
 const DEMO_STORAGE_KEY = 'cgs-demo-items-v1'
@@ -347,6 +348,12 @@ const BranchIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z" />
     <circle cx="12" cy="10" r="2.5" />
+  </svg>
+)
+
+const ContactIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7.2 3.8 9.8 8.5 8 10.6c1 2.3 3.1 4.4 5.4 5.4l2.1-1.8 4.7 2.6-.9 3.2c-.2.7-.9 1.1-1.6 1C10.6 20 4 13.4 3 6.3c-.1-.7.3-1.4 1-1.6l3.2-.9Z" />
   </svg>
 )
 
@@ -1288,7 +1295,7 @@ export default function App() {
           <img src={LOGO_SRC} alt="" className="brand-logo" />
           <div>
             <h1>ㅊㄱㅅ 자료검색</h1>
-            <p>자료·리모컨 코드·지점 주소를 바로 찾아요</p>
+            <p>자료·리모컨 코드·지점 주소·연락처를 바로 찾아요</p>
           </div>
         </div>
       </header>
@@ -1314,6 +1321,8 @@ export default function App() {
           <RemoteTab showToast={showToast} />
         ) : tab === 'branch' ? (
           <BranchTab showToast={showToast} />
+        ) : tab === 'contact' ? (
+          <ContactTab showToast={showToast} />
         ) : (
           <AdminTab
             items={items}
@@ -1360,6 +1369,17 @@ export default function App() {
             <BranchIcon />
           </span>
           지점 안내
+        </button>
+        <button
+          type="button"
+          className={tab === 'contact' ? 'tab active' : 'tab'}
+          onClick={() => setTab('contact')}
+          aria-current={tab === 'contact' ? 'page' : undefined}
+        >
+          <span className="tab-icon">
+            <ContactIcon />
+          </span>
+          연락처
         </button>
         <button
           type="button"

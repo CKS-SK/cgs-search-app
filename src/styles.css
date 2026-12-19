@@ -1043,23 +1043,41 @@ mark {
 
 .tab {
   position: relative;
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
+  padding: 0 2px;
   border: none;
   background: transparent;
   color: #94a3b8;
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .tab-icon {
   width: 23px;
   height: 23px;
+}
+
+/* 탭이 5개가 되어 좁은 폭(360px대)에서도 라벨이 한 줄에 들어가도록 미세 조정 */
+@media (max-width: 380px) {
+  .tab {
+    gap: 2px;
+    padding: 0 1px;
+    font-size: 11px;
+    letter-spacing: -0.03em;
+  }
+
+  .tab-icon {
+    width: 22px;
+    height: 22px;
+  }
 }
 
 .tab.active {
@@ -1772,6 +1790,253 @@ mark {
 
   .branch-map-foot a {
     color: var(--ice);
+  }
+}
+
+/* ------------------------------------------------------------ 연락처 탭 */
+
+.contact-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 15px 16px 13px;
+  border-radius: 18px;
+  color: #fff;
+  background:
+    radial-gradient(120% 160% at 100% -20%, rgba(96, 165, 250, 0.34), transparent 62%),
+    linear-gradient(150deg, var(--navy-800) 0%, var(--navy-900) 58%, var(--navy-950) 100%);
+  box-shadow: 0 10px 26px rgba(11, 25, 46, 0.18);
+}
+
+.contact-guide-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.contact-guide-tag {
+  padding: 3px 9px;
+  border: 1px solid var(--ice-line);
+  border-radius: 999px;
+  background: rgba(96, 165, 250, 0.2);
+  color: #dbeafe;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.contact-guide-foot {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(226, 236, 252, 0.68);
+}
+
+.contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.contact-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.contact-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.contact-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--navy-900);
+  word-break: keep-all;
+}
+
+.contact-head-icon {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  color: var(--navy-700);
+}
+
+.contact-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.contact-tag {
+  padding: 3px 8px;
+  border: 1px solid var(--ice-line);
+  border-radius: 999px;
+  background: var(--ice-soft);
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.contact-hours {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.contact-hours-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.contact-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.contact-row {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.contact-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.contact-role {
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #1e293b;
+  word-break: keep-all;
+}
+
+.contact-desc {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #475569;
+  word-break: keep-all;
+}
+
+.contact-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.contact-call {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--navy-700), var(--navy-900));
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.contact-call:active {
+  transform: translateY(1px);
+  opacity: 0.88;
+}
+
+.contact-call-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+
+.contact-copy {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--navy-700);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.contact-copy:active {
+  transform: translateY(1px);
+  border-color: var(--ice);
+}
+
+.contact-copy-icon {
+  width: 14px;
+  height: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .contact-name {
+    color: #e8eefa;
+  }
+
+  .contact-tag {
+    color: #bfdbfe;
+  }
+
+  .contact-hours,
+  .contact-desc {
+    color: #c3cede;
+  }
+
+  .contact-role {
+    color: #e2e8f0;
+  }
+
+  .contact-copy {
+    color: #bfdbfe;
   }
 }
 
