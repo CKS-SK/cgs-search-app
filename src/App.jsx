@@ -9,6 +9,101 @@ const DEMO_STORAGE_KEY = 'cgs-demo-items-v1'
 const MAX_UPLOAD_MB = 12
 const LOGO_SRC = `${import.meta.env.BASE_URL}icon.png`
 
+/* ------------------------------------------------------- 잠금(암호화) 자료 */
+
+/** 잠긴 자료 본문 형식: 🔒LOCKED_V1:<base64(salt)>:<base64(iv)>:<base64(ciphertext)> */
+const LOCKED_PREFIX = '🔒LOCKED_V1:'
+const LOCK_PBKDF2_ITERATIONS = 150000
+const LOCK_ERROR_MESSAGE = '비밀번호가 맞지 않아요.'
+
+function isLockedItem(item) {
+  return typeof item?.body === 'string' && item.body.startsWith(LOCKED_PREFIX)
+}
+
+function bytesToBase64(bytes) {
+  let binary = ''
+  const chunk = 0x8000
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(index, index + chunk))
+  }
+  return btoa(binary)
+}
+
+function base64ToBytes(text) {
+  const binary = atob(text)
+  const bytes = new Uint8Array(binary.length)
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
+  return bytes
+}
+
+function lockSubtle() {
+  const subtle = globalThis.crypto?.subtle
+  if (!subtle) throw new Error('이 브라우저에서는 잠금 기능을 사용할 수 없어요. HTTPS로 열어 주세요.')
+  return subtle
+}
+
+/** PBKDF2(SHA-256)로 비밀번호에서 AES-GCM 256 키를 만듭니다. */
+async function deriveLockKey(password, salt) {
+  const subtle = lockSubtle()
+  const material = await subtle.importKey(
+    'raw',
+    new TextEncoder().encode(String(password)),
+    'PBKDF2',
+    false,
+    ['deriveKey']
+  )
+  return subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: LOCK_PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    material,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  )
+}
+
+/** { body, imageDataUrl } 를 비밀번호로 암호화해 body 컬럼에 넣을 문자열로 돌려줍니다. */
+async function encryptLockedPayload(payload, password) {
+  const subtle = lockSubtle()
+  const salt = globalThis.crypto.getRandomValues(new Uint8Array(16))
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12))
+  const key = await deriveLockKey(password, salt)
+  const plain = new TextEncoder().encode(JSON.stringify(payload))
+  const cipher = await subtle.encrypt({ name: 'AES-GCM', iv }, key, plain)
+  return `${LOCKED_PREFIX}${bytesToBase64(salt)}:${bytesToBase64(iv)}:${bytesToBase64(new Uint8Array(cipher))}`
+}
+
+/** 잠긴 body 문자열을 비밀번호로 풀어 { body, imageDataUrl } 를 돌려줍니다. */
+async function decryptLockedBody(body, password) {
+  const parts = String(body || '').slice(LOCKED_PREFIX.length).split(':')
+  if (parts.length !== 3 || parts.some((part) => !part)) {
+    throw new Error('잠긴 자료 형식이 올바르지 않아요.')
+  }
+  const subtle = lockSubtle()
+  const [saltB64, ivB64, cipherB64] = parts
+  const key = await deriveLockKey(password, base64ToBytes(saltB64))
+  let plain
+  try {
+    plain = await subtle.decrypt(
+      { name: 'AES-GCM', iv: base64ToBytes(ivB64) },
+      key,
+      base64ToBytes(cipherB64)
+    )
+  } catch (error) {
+    throw new Error(LOCK_ERROR_MESSAGE)
+  }
+  let parsed
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(plain))
+  } catch (error) {
+    throw new Error('잠긴 자료를 읽지 못했어요.')
+  }
+  if (typeof parsed === 'string') return { body: parsed, imageDataUrl: null }
+  return {
+    body: typeof parsed?.body === 'string' ? parsed.body : '',
+    imageDataUrl: typeof parsed?.imageDataUrl === 'string' ? parsed.imageDataUrl : null
+  }
+}
+
 /* ---------------------------------------------------------------- 유틸 */
 
 /** 검색 비교용 정규화: 소문자 + 공백/문장부호 제거 ("WiFi 7" = "wifi7") */
@@ -18,8 +113,10 @@ function normalize(value) {
     .replace(/[\s,.·:;'"`()[\]{}!?~@#$%^&*+=|\\/<>_-]+/g, '')
 }
 
+/** 잠긴 자료는 암호문을 빼고 제목·키워드로만 검색되게 합니다. */
 function itemHaystack(item) {
-  return normalize([item.title, (item.tags || []).join(' '), item.body].join(' '))
+  const body = isLockedItem(item) ? '' : item.body
+  return normalize([item.title, (item.tags || []).join(' '), body].join(' '))
 }
 
 function splitTags(value) {
@@ -219,7 +316,7 @@ function writeDemoItems(list) {
 }
 
 function emptyForm() {
-  return { id: null, title: '', tags: '', body: '', image_url: null }
+  return { id: null, title: '', tags: '', body: '', image_url: null, lockPassword: '', lockedOriginal: null }
 }
 
 /* ------------------------------------------------------------- 아이콘 */
@@ -269,45 +366,146 @@ const ImageIcon = () => (
 
 /* ---------------------------------------------------------------- 카드 */
 
-function ItemCard({ item, tokens, onTagClick, onOpenImage }) {
+function ItemCard({ item, tokens, onTagClick, onOpenImage, unlocked, onUnlocked }) {
+  const locked = isLockedItem(item)
+  const revealed = locked ? unlocked : null
   const [expanded, setExpanded] = useState(false)
-  const body = item.body || ''
+  const [unlockOpen, setUnlockOpen] = useState(false)
+  const [password, setPassword] = useState('')
+  const [unlocking, setUnlocking] = useState(false)
+  const [unlockError, setUnlockError] = useState('')
+  const body = locked ? (revealed ? revealed.body || '' : '') : item.body || ''
+  const imageSrc = locked ? (revealed ? revealed.imageDataUrl || null : null) : item.image_url || null
   const longBody = body.length > 150
+  const showFull = expanded || !longBody || Boolean(revealed)
+
+  async function handleUnlock(event) {
+    event.preventDefault()
+    if (!password) {
+      setUnlockError('비밀번호를 입력해 주세요.')
+      return
+    }
+    setUnlocking(true)
+    setUnlockError('')
+    try {
+      const content = await decryptLockedBody(item.body, password)
+      onUnlocked(item.id, content)
+      setPassword('')
+      setUnlockOpen(false)
+    } catch (error) {
+      setUnlockError(error?.message || LOCK_ERROR_MESSAGE)
+    } finally {
+      setUnlocking(false)
+    }
+  }
 
   return (
-    <article className="card">
-      {item.image_url ? (
+    <article
+      className={locked && !revealed ? 'card card-locked' : 'card'}
+      onClick={() => {
+        if (locked && !revealed) setUnlockOpen(true)
+      }}
+    >
+      {!locked && imageSrc ? (
         <button
           type="button"
           className="card-thumb"
-          onClick={() => onOpenImage(item.image_url)}
+          onClick={() => onOpenImage(imageSrc)}
           aria-label={`${item.title} 사진 크게 보기`}
         >
-          <img src={item.image_url} alt={item.title} loading="lazy" />
+          <img src={imageSrc} alt={item.title} loading="lazy" />
         </button>
       ) : null}
 
+      {locked && !revealed ? (
+        <div className="card-thumb card-lock-thumb" aria-hidden="true">
+          🔒
+        </div>
+      ) : null}
+
       <div className="card-main">
-        <h3 className="card-title">{highlight(item.title, tokens)}</h3>
+        <div className="card-title-row">
+          <h3 className="card-title">{highlight(item.title, tokens)}</h3>
+          {locked ? <span className="lock-badge">🔒 비밀번호 필요</span> : null}
+        </div>
 
         {(item.tags || []).length ? (
           <div className="tag-row">
             {(item.tags || []).map((tag) => (
-              <button key={tag} type="button" className="tag" onClick={() => onTagClick(tag)}>
+              <button
+                key={tag}
+                type="button"
+                className="tag"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onTagClick(tag)
+                }}
+              >
                 #{tag}
               </button>
             ))}
           </div>
         ) : null}
 
+        {locked && !revealed ? (
+          unlockOpen ? (
+            <form className="lock-form" onSubmit={handleUnlock} onClick={(event) => event.stopPropagation()}>
+              <div className="lock-input-row">
+                <input
+                  type="password"
+                  className="lock-input"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="열람 비밀번호"
+                  aria-label="열람 비밀번호"
+                  autoComplete="off"
+                  autoFocus
+                />
+                <button type="submit" className="btn btn-primary lock-submit" disabled={unlocking}>
+                  {unlocking ? '확인 중…' : '열람'}
+                </button>
+              </div>
+              {unlockError ? (
+                <p className="lock-error" role="alert">
+                  {unlockError}
+                </p>
+              ) : null}
+            </form>
+          ) : (
+            <button
+              type="button"
+              className="lock-hint"
+              onClick={(event) => {
+                event.stopPropagation()
+                setUnlockOpen(true)
+              }}
+            >
+              🔒 잠긴 자료예요. 눌러서 비밀번호를 입력하면 열람할 수 있어요.
+            </button>
+          )
+        ) : null}
+
         {body ? (
-          <p className={expanded || !longBody ? 'card-body' : 'card-body clamped'}>
-            {renderRich(body, tokens)}
-          </p>
+          <p className={showFull ? 'card-body' : 'card-body clamped'}>{renderRich(body, tokens)}</p>
+        ) : null}
+
+        {locked && revealed && imageSrc ? (
+          <button
+            type="button"
+            className="locked-image"
+            onClick={(event) => {
+              event.stopPropagation()
+              onOpenImage(imageSrc)
+            }}
+            aria-label={`${item.title} 사진 크게 보기`}
+          >
+            <img src={imageSrc} alt={`${item.title} 사진`} />
+            <span className="locked-image-hint">눌러서 크게 보기</span>
+          </button>
         ) : null}
 
         <div className="card-foot">
-          {longBody ? (
+          {longBody && !revealed ? (
             <button type="button" className="link-btn" onClick={() => setExpanded((value) => !value)}>
               {expanded ? '접기' : '더보기'}
             </button>
@@ -327,7 +525,12 @@ function SearchTab({ items, loading, loadError, onRetry }) {
   const [query, setQuery] = useState('')
   const [activeTag, setActiveTag] = useState('')
   const [viewer, setViewer] = useState(null)
+  const [unlockedMap, setUnlockedMap] = useState({})
   const inputRef = useRef(null)
+
+  const handleUnlocked = useCallback((id, content) => {
+    setUnlockedMap((previous) => ({ ...previous, [id]: content }))
+  }, [])
 
   const tokens = useMemo(() => {
     const trimmed = query.trim()
@@ -475,6 +678,8 @@ function SearchTab({ items, loading, loadError, onRetry }) {
               tokens={tokens}
               onTagClick={applyTag}
               onOpenImage={setViewer}
+              unlocked={unlockedMap[item.id] || null}
+              onUnlocked={handleUnlocked}
             />
           ))}
         </div>
@@ -581,14 +786,29 @@ function AdminTab({ items, session, loading, onSignIn, onSignOut, onRefresh, sho
   }
 
   function startEdit(item) {
-    setForm({
-      id: item.id,
-      title: item.title || '',
-      tags: (item.tags || []).join(', '),
-      body: item.body || '',
-      image_url: item.image_url || null
-    })
-    setPreview(item.image_url || '')
+    if (isLockedItem(item)) {
+      setForm({
+        id: item.id,
+        title: item.title || '',
+        tags: (item.tags || []).join(', '),
+        body: '',
+        image_url: null,
+        lockPassword: '',
+        lockedOriginal: item.body
+      })
+      setPreview('')
+    } else {
+      setForm({
+        id: item.id,
+        title: item.title || '',
+        tags: (item.tags || []).join(', '),
+        body: item.body || '',
+        image_url: item.image_url || null,
+        lockPassword: '',
+        lockedOriginal: null
+      })
+      setPreview(item.image_url || '')
+    }
     if (fileRef.current) fileRef.current.value = ''
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -600,30 +820,72 @@ function AdminTab({ items, session, loading, onSignIn, onSignOut, onRefresh, sho
       showToast('제목을 입력해 주세요.', 'error')
       return
     }
+    const lockPassword = form.lockPassword
+    const wasLocked = Boolean(form.lockedOriginal)
     setSaving(true)
     try {
-      let imageUrl = form.image_url
       const file = fileRef.current?.files?.[0]
-      if (file) {
-        const blob = await compressImage(file, isSupabaseConfigured ? 1600 : 1000, 0.82)
-        if (isSupabaseConfigured) {
-          const path = `items/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
-          const { error: uploadError } = await supabase.storage
-            .from(IMAGE_BUCKET)
-            .upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false })
-          if (uploadError) throw new Error(`사진 업로드에 실패했어요: ${uploadError.message}`)
-          const { data: publicUrl } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path)
-          imageUrl = publicUrl?.publicUrl || null
-        } else {
-          imageUrl = await blobToDataUrl(blob)
-        }
-      }
+      let payload
 
-      const payload = {
-        title,
-        tags: splitTags(form.tags),
-        body: form.body.trim(),
-        image_url: imageUrl || null
+      if (lockPassword) {
+        // 잠금 자료: 본문과 사진을 비밀번호로 암호화해 body 컬럼에만 넣습니다 (공개 저장소·image_url 에는 남기지 않음)
+        let imageDataUrl = null
+        if (file) {
+          const blob = await compressImage(file, 1600, 0.82)
+          imageDataUrl = await blobToDataUrl(blob)
+        } else if (preview && preview.startsWith('data:')) {
+          imageDataUrl = preview
+        } else if (preview && preview.startsWith('blob:')) {
+          const blob = await (await fetch(preview)).blob()
+          imageDataUrl = await blobToDataUrl(blob)
+        } else if (form.image_url) {
+          try {
+            const response = await fetch(form.image_url)
+            if (response.ok) imageDataUrl = await blobToDataUrl(await response.blob())
+          } catch (fetchError) {
+            /* 기존 사진을 읽지 못하면 사진 없이 잠급니다 */
+          }
+        }
+        const lockedBody = await encryptLockedPayload(
+          { body: form.body.trim(), imageDataUrl },
+          lockPassword
+        )
+        payload = {
+          title,
+          tags: splitTags(form.tags),
+          body: lockedBody,
+          image_url: null
+        }
+      } else if (wasLocked) {
+        // 잠긴 자료를 비밀번호 없이 수정하면 제목·키워드만 바꾸고 기존 암호문은 그대로 둡니다.
+        payload = {
+          title,
+          tags: splitTags(form.tags),
+          body: form.lockedOriginal,
+          image_url: null
+        }
+      } else {
+        let imageUrl = form.image_url
+        if (file) {
+          const blob = await compressImage(file, isSupabaseConfigured ? 1600 : 1000, 0.82)
+          if (isSupabaseConfigured) {
+            const path = `items/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
+            const { error: uploadError } = await supabase.storage
+              .from(IMAGE_BUCKET)
+              .upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false })
+            if (uploadError) throw new Error(`사진 업로드에 실패했어요: ${uploadError.message}`)
+            const { data: publicUrl } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path)
+            imageUrl = publicUrl?.publicUrl || null
+          } else {
+            imageUrl = await blobToDataUrl(blob)
+          }
+        }
+        payload = {
+          title,
+          tags: splitTags(form.tags),
+          body: form.body.trim(),
+          image_url: imageUrl || null
+        }
       }
 
       if (form.id) {
@@ -631,8 +893,8 @@ function AdminTab({ items, session, loading, onSignIn, onSignOut, onRefresh, sho
           const { error } = await supabase.from(ITEMS_TABLE).update(payload).eq('id', form.id)
           if (error) throw error
           const oldPath = storagePathFromPublicUrl(form.image_url)
-          const newPath = storagePathFromPublicUrl(imageUrl)
-          if (oldPath && newPath && oldPath !== newPath) {
+          const newPath = storagePathFromPublicUrl(payload.image_url)
+          if (oldPath && oldPath !== newPath) {
             await supabase.storage.from(IMAGE_BUCKET).remove([oldPath])
           }
         } else {
@@ -653,7 +915,7 @@ function AdminTab({ items, session, loading, onSignIn, onSignOut, onRefresh, sho
           ]
           writeDemoItems(list)
         }
-        showToast('자료를 등록했어요.')
+        showToast(lockPassword ? '자료를 잠금 등록했어요.' : '자료를 등록했어요.')
       }
 
       resetForm()
@@ -796,9 +1058,29 @@ function AdminTab({ items, session, loading, onSignIn, onSignOut, onRefresh, sho
           <textarea
             value={form.body}
             onChange={(event) => setForm({ ...form, body: event.target.value })}
-            placeholder="자료 내용을 붙여넣거나 입력하세요. 검색은 제목·키워드·본문 전체에서 찾아요."
+            placeholder={
+              form.lockedOriginal
+                ? '잠긴 자료예요. 잠금을 새로 걸려면 본문을 다시 입력하고 새 열람 비밀번호를 넣어 주세요.'
+                : '자료 내용을 붙여넣거나 입력하세요. 검색은 제목·키워드·본문 전체에서 찾아요.'
+            }
             rows={7}
           />
+        </label>
+
+        <label className="field">
+          <span>열람 비밀번호 (선택)</span>
+          <input
+            type="text"
+            value={form.lockPassword}
+            onChange={(event) => setForm({ ...form, lockPassword: event.target.value })}
+            placeholder="비워 두면 누구나 볼 수 있어요"
+            autoComplete="off"
+            spellCheck="false"
+          />
+          <span className="field-help">
+            비밀번호를 넣으면 본문과 사진을 암호화해 잠가요. 검색은 제목·키워드로만 되고, 비밀번호를 아는 사람만 열람할 수 있어요.
+            {form.lockedOriginal ? ' (지금 잠긴 자료 — 비워 두면 기존 내용 그대로 유지)' : ''}
+          </span>
         </label>
 
         <div className="field">
@@ -867,7 +1149,10 @@ function AdminTab({ items, session, loading, onSignIn, onSignOut, onRefresh, sho
                 {item.image_url ? <img src={item.image_url} alt="" loading="lazy" /> : <ImageIcon />}
               </button>
               <div className="admin-item-main">
-                <p className="admin-item-title">{item.title}</p>
+                <p className="admin-item-title">
+                  {isLockedItem(item) ? '🔒 ' : ''}
+                  {item.title}
+                </p>
                 <p className="small">
                   {(item.tags || []).map((tag) => `#${tag}`).join(' ')} {formatDate(item.created_at)}
                 </p>
