@@ -14,6 +14,7 @@ import {
   MAX_UPLOAD_MB
 } from './itemUtils'
 import { AdminIcon, CloseIcon, ImageIcon } from './icons'
+import { useBackLayer } from './backNav'
 
 export default function AdminTab({ items, session, loading, onSignIn, onSignOut, onRefresh, showToast }) {
   const [email, setEmail] = useState('')
@@ -26,6 +27,9 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
   const [viewer, setViewer] = useState(null)
   const fileRef = useRef(null)
   const formRef = useRef(null)
+
+  // 뒤로가기: 사진 크게 보기가 열려 있으면 먼저 닫습니다.
+  useBackLayer(Boolean(viewer), () => setViewer(null))
 
   useEffect(() => {
     if (!viewer) return undefined

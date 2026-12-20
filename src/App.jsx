@@ -3,6 +3,7 @@ import { supabase, isSupabaseConfigured, ITEMS_TABLE } from './supabaseClient'
 import { isLockedItem, decryptLockedBody, LOCK_ERROR_MESSAGE, formatDate, readDemoItems } from './itemUtils'
 import { SearchIcon, RemoteIcon, BranchIcon, ContactIcon, CloseIcon } from './icons'
 import InstallBanner from './InstallBanner'
+import { useBackLayer } from './backNav'
 
 const RemoteTab = lazy(() => import('./RemoteTab'))
 const BranchTab = lazy(() => import('./BranchTab'))
@@ -176,6 +177,9 @@ function ItemCard({ item, tokens, onTagClick, onOpenImage, unlocked, onUnlocked 
   const [password, setPassword] = useState('')
   const [unlocking, setUnlocking] = useState(false)
   const [unlockError, setUnlockError] = useState('')
+  // 뒤로가기: 비밀번호 입력칸 → 접기 → 원래 카드 순서로 되돌아가게 합니다.
+  useBackLayer(unlockOpen, () => setUnlockOpen(false))
+  useBackLayer(expanded, () => setExpanded(false))
   const body = locked ? (revealed ? revealed.body || '' : '') : item.body || ''
   const imageSrc = locked ? (revealed ? revealed.imageDataUrl || null : null) : item.image_url || null
   const longBody = body.length > 150
@@ -335,6 +339,9 @@ function SearchTab({ items, loading, loadError, onRetry }) {
   const [viewer, setViewer] = useState(null)
   const [unlockedMap, setUnlockedMap] = useState({})
   const inputRef = useRef(null)
+
+  // 뒤로가기: 사진 크게 보기가 열려 있으면 먼저 닫습니다.
+  useBackLayer(Boolean(viewer), () => setViewer(null))
 
   const handleUnlocked = useCallback((id, content) => {
     setUnlockedMap((previous) => ({ ...previous, [id]: content }))
@@ -537,6 +544,9 @@ export default function App() {
   const [toast, setToast] = useState(null)
   const [bannerHidden, setBannerHidden] = useState(false)
   const toastTimer = useRef(null)
+
+  // 뒤로가기: 검색 탭이 아닌 탭(리모컨 코드·지점 안내·연락처·관리자)에서 누르면 검색 탭으로 돌아갑니다.
+  useBackLayer(tab !== 'search', () => setTab('search'))
 
   const showToast = useCallback((message, tone = 'info') => {
     setToast({ message, tone })

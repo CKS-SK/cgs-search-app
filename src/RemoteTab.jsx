@@ -5,6 +5,7 @@ import {
   QUICK_BRANDS,
   searchRemoteBrands
 } from './data/remoteBrands'
+import { useBackLayer } from './backNav'
 
 const PAGE_SIZE = 40
 const COLLAPSED_CODES = 12
@@ -95,6 +96,9 @@ function CodeGroup({ label, hint, codes, expanded, onToggle, onCopy }) {
 function BrandCard({ brand, onCopy }) {
   const [open3, setOpen3] = useState(false)
   const [open4, setOpen4] = useState(false)
+  // 뒤로가기: 펼친 코드 목록이 있으면 먼저 접습니다.
+  useBackLayer(open3, () => setOpen3(false))
+  useBackLayer(open4, () => setOpen4(false))
   const badgeClass =
     brand.group === '주요 대기업'
       ? 'remote-badge badge-major'

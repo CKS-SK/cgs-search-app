@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import BRANCH_DATA from './data/branches.json'
+import { useBackLayer } from './backNav'
 
 /**
  * 홈앤서비스(SK브로드밴드) 전국 지점 안내 (지점 74곳 + 본사 1곳)
@@ -251,6 +252,9 @@ export default function BranchTab({ showToast }) {
   const [sido, setSido] = useState(SIDO_ALL)
   const [openMapId, setOpenMapId] = useState(null)
   const inputRef = useRef(null)
+
+  // 뒤로가기: 펼쳐 둔 지도가 있으면 먼저 지도를 닫습니다.
+  useBackLayer(openMapId !== null, () => setOpenMapId(null))
 
   const tokens = useMemo(() => {
     const trimmed = query.trim()
