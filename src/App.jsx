@@ -1,107 +1,43 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { supabase, isSupabaseConfigured, IMAGE_BUCKET, ITEMS_TABLE } from './supabaseClient'
-import { DEMO_ITEMS } from './demoData'
-import RemoteTab from './RemoteTab'
-import BranchTab from './BranchTab'
-import ContactTab from './ContactTab'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { supabase, isSupabaseConfigured, ITEMS_TABLE } from './supabaseClient'
+import { isLockedItem, decryptLockedBody, LOCK_ERROR_MESSAGE, formatDate, readDemoItems } from './itemUtils'
+import { SearchIcon, AdminIcon, RemoteIcon, BranchIcon, ContactIcon, CloseIcon } from './icons'
 import InstallBanner from './InstallBanner'
 
-const DEMO_STORAGE_KEY = 'cgs-demo-items-v1'
-const MAX_UPLOAD_MB = 12
+const RemoteTab = lazy(() => import('./RemoteTab'))
+const BranchTab = lazy(() => import('./BranchTab'))
+const ContactTab = lazy(() => import('./ContactTab'))
+const AdminTab = lazy(() => import('./AdminTab'))
+
 const LOGO_SRC = `${import.meta.env.BASE_URL}icon.png`
+const ITEMS_CACHE_KEY = 'cgs-items-cache-v1'
 
-/* ------------------------------------------------------- 잠금(암호화) 자료 */
+/* ---------------------------------------------------- 검색 자료 로컬 캐시 */
 
-/** 잠긴 자료 본문 형식: 🔒LOCKED_V1:<base64(salt)>:<base64(iv)>:<base64(ciphertext)> */
-const LOCKED_PREFIX = '🔒LOCKED_V1:'
-const LOCK_PBKDF2_ITERATIONS = 150000
-const LOCK_ERROR_MESSAGE = '비밀번호가 맞지 않아요.'
-
-function isLockedItem(item) {
-  return typeof item?.body === 'string' && item.body.startsWith(LOCKED_PREFIX)
-}
-
-function bytesToBase64(bytes) {
-  let binary = ''
-  const chunk = 0x8000
-  for (let index = 0; index < bytes.length; index += chunk) {
-    binary += String.fromCharCode.apply(null, bytes.subarray(index, index + chunk))
-  }
-  return btoa(binary)
-}
-
-function base64ToBytes(text) {
-  const binary = atob(text)
-  const bytes = new Uint8Array(binary.length)
-  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
-  return bytes
-}
-
-function lockSubtle() {
-  const subtle = globalThis.crypto?.subtle
-  if (!subtle) throw new Error('이 브라우저에서는 잠금 기능을 사용할 수 없어요. HTTPS로 열어 주세요.')
-  return subtle
-}
-
-/** PBKDF2(SHA-256)로 비밀번호에서 AES-GCM 256 키를 만듭니다. */
-async function deriveLockKey(password, salt) {
-  const subtle = lockSubtle()
-  const material = await subtle.importKey(
-    'raw',
-    new TextEncoder().encode(String(password)),
-    'PBKDF2',
-    false,
-    ['deriveKey']
-  )
-  return subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations: LOCK_PBKDF2_ITERATIONS, hash: 'SHA-256' },
-    material,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt']
-  )
-}
-
-/** { body, imageDataUrl } 를 비밀번호로 암호화해 body 컬럼에 넣을 문자열로 돌려줍니다. */
-async function encryptLockedPayload(payload, password) {
-  const subtle = lockSubtle()
-  const salt = globalThis.crypto.getRandomValues(new Uint8Array(16))
-  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12))
-  const key = await deriveLockKey(password, salt)
-  const plain = new TextEncoder().encode(JSON.stringify(payload))
-  const cipher = await subtle.encrypt({ name: 'AES-GCM', iv }, key, plain)
-  return `${LOCKED_PREFIX}${bytesToBase64(salt)}:${bytesToBase64(iv)}:${bytesToBase64(new Uint8Array(cipher))}`
-}
-
-/** 잠긴 body 문자열을 비밀번호로 풀어 { body, imageDataUrl } 를 돌려줍니다. */
-async function decryptLockedBody(body, password) {
-  const parts = String(body || '').slice(LOCKED_PREFIX.length).split(':')
-  if (parts.length !== 3 || parts.some((part) => !part)) {
-    throw new Error('잠긴 자료 형식이 올바르지 않아요.')
-  }
-  const subtle = lockSubtle()
-  const [saltB64, ivB64, cipherB64] = parts
-  const key = await deriveLockKey(password, base64ToBytes(saltB64))
-  let plain
+/** 앱을 열자마자 지난번 자료를 바로 보여 주기 위한 localStorage 캐시 */
+function readItemsCache() {
   try {
-    plain = await subtle.decrypt(
-      { name: 'AES-GCM', iv: base64ToBytes(ivB64) },
-      key,
-      base64ToBytes(cipherB64)
-    )
-  } catch (error) {
-    throw new Error(LOCK_ERROR_MESSAGE)
+    const raw = localStorage.getItem(ITEMS_CACHE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (
+      Array.isArray(parsed) &&
+      parsed.length > 0 &&
+      parsed.every((item) => item && typeof item === 'object' && item.id != null)
+    ) {
+      return parsed
+    }
+  } catch {
+    /* 캐시가 깨졌거나 localStorage를 쓸 수 없으면 빈 목록으로 시작합니다 */
   }
-  let parsed
+  return []
+}
+
+function writeItemsCache(list) {
   try {
-    parsed = JSON.parse(new TextDecoder().decode(plain))
-  } catch (error) {
-    throw new Error('잠긴 자료를 읽지 못했어요.')
-  }
-  if (typeof parsed === 'string') return { body: parsed, imageDataUrl: null }
-  return {
-    body: typeof parsed?.body === 'string' ? parsed.body : '',
-    imageDataUrl: typeof parsed?.imageDataUrl === 'string' ? parsed.imageDataUrl : null
+    localStorage.setItem(ITEMS_CACHE_KEY, JSON.stringify(list))
+  } catch {
+    /* 저장 공간이 부족하면 캐시 없이 화면에만 보여 줍니다 */
   }
 }
 
@@ -118,15 +54,6 @@ function normalize(value) {
 function itemHaystack(item) {
   const body = isLockedItem(item) ? '' : item.body
   return normalize([item.title, (item.tags || []).join(' '), body].join(' '))
-}
-
-function splitTags(value) {
-  return String(value || '')
-    .split(/[,\n#]/)
-    .map((tag) => tag.trim())
-    .filter(Boolean)
-    .filter((tag, index, list) => list.indexOf(tag) === index)
-    .slice(0, 20)
 }
 
 function escapeRegExp(text) {
@@ -231,62 +158,6 @@ function renderRich(text, tokens) {
   return nodes
 }
 
-function formatDate(iso) {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' })
-}
-
-function storagePathFromPublicUrl(url) {
-  if (!url) return null
-  const marker = `/object/public/${IMAGE_BUCKET}/`
-  const index = url.indexOf(marker)
-  if (index === -1) return null
-  return decodeURIComponent(url.slice(index + marker.length).split('?')[0])
-}
-
-function blobToDataUrl(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result || ''))
-    reader.onerror = () => reject(new Error('사진을 읽지 못했어요.'))
-    reader.readAsDataURL(blob)
-  })
-}
-
-/** 폰에서 찍은 큰 사진을 앱에 올리기 좋게 줄이고 압축합니다 */
-async function compressImage(file, maxSize = 1600, quality = 0.82) {
-  const objectUrl = URL.createObjectURL(file)
-  try {
-    const image = await new Promise((resolve, reject) => {
-      const element = new Image()
-      element.onload = () => resolve(element)
-      element.onerror = () => reject(new Error('이미지를 읽지 못했어요. 다른 사진으로 시도해 주세요.'))
-      element.src = objectUrl
-    })
-    const width0 = image.naturalWidth || image.width
-    const height0 = image.naturalHeight || image.height
-    if (!width0 || !height0) throw new Error('이미지 크기를 확인하지 못했어요.')
-    const scale = Math.min(1, maxSize / Math.max(width0, height0))
-    const width = Math.max(1, Math.round(width0 * scale))
-    const height = Math.max(1, Math.round(height0 * scale))
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('이미지를 처리하지 못했어요.')
-    context.fillStyle = '#ffffff'
-    context.fillRect(0, 0, width, height)
-    context.drawImage(image, 0, 0, width, height)
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
-    if (!blob) throw new Error('이미지를 변환하지 못했어요.')
-    return blob
-  } finally {
-    URL.revokeObjectURL(objectUrl)
-  }
-}
-
 function translateAuthError(message) {
   const text = String(message || '')
   if (/invalid login credentials/i.test(text)) return '이메일 또는 비밀번호가 맞지 않아요.'
@@ -294,82 +165,6 @@ function translateAuthError(message) {
   if (/failed to fetch|network/i.test(text)) return '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'
   return text || '로그인하지 못했어요.'
 }
-
-function readDemoItems() {
-  try {
-    const raw = localStorage.getItem(DEMO_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed)) return parsed
-    }
-  } catch {
-    /* 저장된 값이 깨졌으면 기본 데모 자료를 씁니다 */
-  }
-  return DEMO_ITEMS
-}
-
-function writeDemoItems(list) {
-  try {
-    localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(list))
-  } catch {
-    /* 저장 공간이 부족하면 화면에는 남지만 다음 실행 때 사라질 수 있습니다 */
-  }
-}
-
-function emptyForm() {
-  return { id: null, title: '', tags: '', body: '', image_url: null, lockPassword: '', lockedOriginal: null }
-}
-
-/* ------------------------------------------------------------- 아이콘 */
-
-const SearchIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="11" cy="11" r="7" />
-    <path d="M16.5 16.5 21 21" />
-  </svg>
-)
-
-const AdminIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 3.2 4.5 6.4v5.1c0 4.3 3.1 7.6 7.5 9.3 4.4-1.7 7.5-5 7.5-9.3V6.4L12 3.2Z" />
-    <path d="M9.2 12.2 11.3 14.3 15 10.6" />
-  </svg>
-)
-
-const RemoteIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="7.5" y="2.5" width="9" height="19" rx="3" />
-    <circle cx="12" cy="6.6" r="1.5" />
-    <path d="M10 11h4M10 14h4M10 17h4" />
-  </svg>
-)
-
-const BranchIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z" />
-    <circle cx="12" cy="10" r="2.5" />
-  </svg>
-)
-
-const ContactIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M7.2 3.8 9.8 8.5 8 10.6c1 2.3 3.1 4.4 5.4 5.4l2.1-1.8 4.7 2.6-.9 3.2c-.2.7-.9 1.1-1.6 1C10.6 20 4 13.4 3 6.3c-.1-.7.3-1.4 1-1.6l3.2-.9Z" />
-  </svg>
-)
-
-const CloseIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M6 6l12 12M18 6 6 18" />
-  </svg>
-)
-
-const ImageIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
-    <circle cx="8.5" cy="10" r="1.6" />
-    <path d="m4 17 4.6-4.4 3.3 3.1L15.4 12l4.6 5" />
-  </svg>
-)
 
 /* ---------------------------------------------------------------- 카드 */
 
@@ -730,484 +525,13 @@ function SearchTab({ items, loading, loadError, onRetry }) {
   )
 }
 
-/* ----------------------------------------------------------- 관리자 탭 */
-
-function AdminTab({ items, session, loading, onSignIn, onSignOut, onRefresh, showToast }) {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [authBusy, setAuthBusy] = useState(false)
-  const [form, setForm] = useState(emptyForm())
-  const [saving, setSaving] = useState(false)
-  const [preview, setPreview] = useState('')
-  const [busyId, setBusyId] = useState(null)
-  const [viewer, setViewer] = useState(null)
-  const fileRef = useRef(null)
-  const formRef = useRef(null)
-
-  useEffect(() => {
-    if (!viewer) return undefined
-    const onKey = (event) => {
-      if (event.key === 'Escape') setViewer(null)
-    }
-    window.addEventListener('keydown', onKey)
-    document.body.classList.add('no-scroll')
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.classList.remove('no-scroll')
-    }
-  }, [viewer])
-
-  useEffect(() => () => {
-    if (preview && preview.startsWith('blob:')) URL.revokeObjectURL(preview)
-  }, [preview])
-
-  async function handleLogin(event) {
-    event.preventDefault()
-    setAuthBusy(true)
-    try {
-      await onSignIn(email, password)
-      setPassword('')
-      showToast('로그인했어요.')
-    } catch (error) {
-      showToast(error?.message || '로그인하지 못했어요.', 'error')
-    } finally {
-      setAuthBusy(false)
-    }
-  }
-
-  function resetForm() {
-    setForm(emptyForm())
-    setPreview('')
-    if (fileRef.current) fileRef.current.value = ''
-  }
-
-  function handlePickFile(event) {
-    const file = event.target.files?.[0]
-    if (!file) return
-    if (!file.type.startsWith('image/')) {
-      showToast('이미지 파일만 올릴 수 있어요.', 'error')
-      event.target.value = ''
-      return
-    }
-    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
-      showToast(`사진은 ${MAX_UPLOAD_MB}MB 이하만 올릴 수 있어요.`, 'error')
-      event.target.value = ''
-      return
-    }
-    if (preview && preview.startsWith('blob:')) URL.revokeObjectURL(preview)
-    setPreview(URL.createObjectURL(file))
-  }
-
-  function startEdit(item) {
-    if (isLockedItem(item)) {
-      setForm({
-        id: item.id,
-        title: item.title || '',
-        tags: (item.tags || []).join(', '),
-        body: '',
-        image_url: null,
-        lockPassword: '',
-        lockedOriginal: item.body
-      })
-      setPreview('')
-    } else {
-      setForm({
-        id: item.id,
-        title: item.title || '',
-        tags: (item.tags || []).join(', '),
-        body: item.body || '',
-        image_url: item.image_url || null,
-        lockPassword: '',
-        lockedOriginal: null
-      })
-      setPreview(item.image_url || '')
-    }
-    if (fileRef.current) fileRef.current.value = ''
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault()
-    const title = form.title.trim()
-    if (!title) {
-      showToast('제목을 입력해 주세요.', 'error')
-      return
-    }
-    const lockPassword = form.lockPassword
-    const wasLocked = Boolean(form.lockedOriginal)
-    setSaving(true)
-    try {
-      const file = fileRef.current?.files?.[0]
-      let payload
-
-      if (lockPassword) {
-        // 잠금 자료: 본문과 사진을 비밀번호로 암호화해 body 컬럼에만 넣습니다 (공개 저장소·image_url 에는 남기지 않음)
-        let imageDataUrl = null
-        if (file) {
-          const blob = await compressImage(file, 1600, 0.82)
-          imageDataUrl = await blobToDataUrl(blob)
-        } else if (preview && preview.startsWith('data:')) {
-          imageDataUrl = preview
-        } else if (preview && preview.startsWith('blob:')) {
-          const blob = await (await fetch(preview)).blob()
-          imageDataUrl = await blobToDataUrl(blob)
-        } else if (form.image_url) {
-          try {
-            const response = await fetch(form.image_url)
-            if (response.ok) imageDataUrl = await blobToDataUrl(await response.blob())
-          } catch (fetchError) {
-            /* 기존 사진을 읽지 못하면 사진 없이 잠급니다 */
-          }
-        }
-        const lockedBody = await encryptLockedPayload(
-          { body: form.body.trim(), imageDataUrl },
-          lockPassword
-        )
-        payload = {
-          title,
-          tags: splitTags(form.tags),
-          body: lockedBody,
-          image_url: null
-        }
-      } else if (wasLocked) {
-        // 잠긴 자료를 비밀번호 없이 수정하면 제목·키워드만 바꾸고 기존 암호문은 그대로 둡니다.
-        payload = {
-          title,
-          tags: splitTags(form.tags),
-          body: form.lockedOriginal,
-          image_url: null
-        }
-      } else {
-        let imageUrl = form.image_url
-        if (file) {
-          const blob = await compressImage(file, isSupabaseConfigured ? 1600 : 1000, 0.82)
-          if (isSupabaseConfigured) {
-            const path = `items/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
-            const { error: uploadError } = await supabase.storage
-              .from(IMAGE_BUCKET)
-              .upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false })
-            if (uploadError) throw new Error(`사진 업로드에 실패했어요: ${uploadError.message}`)
-            const { data: publicUrl } = supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path)
-            imageUrl = publicUrl?.publicUrl || null
-          } else {
-            imageUrl = await blobToDataUrl(blob)
-          }
-        }
-        payload = {
-          title,
-          tags: splitTags(form.tags),
-          body: form.body.trim(),
-          image_url: imageUrl || null
-        }
-      }
-
-      if (form.id) {
-        if (isSupabaseConfigured) {
-          const { error } = await supabase.from(ITEMS_TABLE).update(payload).eq('id', form.id)
-          if (error) throw error
-          const oldPath = storagePathFromPublicUrl(form.image_url)
-          const newPath = storagePathFromPublicUrl(payload.image_url)
-          if (oldPath && oldPath !== newPath) {
-            await supabase.storage.from(IMAGE_BUCKET).remove([oldPath])
-          }
-        } else {
-          const list = readDemoItems().map((item) =>
-            item.id === form.id ? { ...item, ...payload } : item
-          )
-          writeDemoItems(list)
-        }
-        showToast('자료를 수정했어요.')
-      } else {
-        if (isSupabaseConfigured) {
-          const { error } = await supabase.from(ITEMS_TABLE).insert(payload)
-          if (error) throw error
-        } else {
-          const list = [
-            { id: `demo-${Date.now()}`, created_at: new Date().toISOString(), ...payload },
-            ...readDemoItems()
-          ]
-          writeDemoItems(list)
-        }
-        showToast(lockPassword ? '자료를 잠금 등록했어요.' : '자료를 등록했어요.')
-      }
-
-      resetForm()
-      await onRefresh()
-    } catch (error) {
-      showToast(error?.message || '저장하는 중에 문제가 생겼어요.', 'error')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function handleDelete(item) {
-    if (!window.confirm(`“${item.title}” 자료를 삭제할까요?\n삭제하면 되돌릴 수 없어요.`)) return
-    setBusyId(item.id)
-    try {
-      if (isSupabaseConfigured) {
-        const { error } = await supabase.from(ITEMS_TABLE).delete().eq('id', item.id)
-        if (error) throw error
-        const path = storagePathFromPublicUrl(item.image_url)
-        if (path) await supabase.storage.from(IMAGE_BUCKET).remove([path])
-      } else {
-        writeDemoItems(readDemoItems().filter((entry) => entry.id !== item.id))
-      }
-      if (form.id === item.id) resetForm()
-      showToast('삭제했어요.')
-      await onRefresh()
-    } catch (error) {
-      showToast(error?.message || '삭제하지 못했어요.', 'error')
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  if (!session) {
-    return (
-      <section className="pane">
-        <div className="login-card">
-          <div className="login-head">
-            <div className="login-badge">
-              <AdminIcon />
-            </div>
-            <h2>관리자 로그인</h2>
-            <p className="small">자료를 등록·수정·삭제할 수 있는 관리자 전용 화면이에요.</p>
-          </div>
-
-          <form onSubmit={handleLogin} className="stack">
-            <label className="field">
-              <span>이메일</span>
-              <input
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="admin@example.com"
-                autoComplete="username"
-                inputMode="email"
-                required
-              />
-            </label>
-            <label className="field">
-              <span>비밀번호</span>
-              <input
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder={isSupabaseConfigured ? '비밀번호' : '데모 모드에서는 아무 값이나 괜찮아요'}
-                autoComplete="current-password"
-                required
-              />
-            </label>
-            <button type="submit" className="btn btn-primary" disabled={authBusy}>
-              {authBusy ? '로그인 중…' : '로그인'}
-            </button>
-          </form>
-
-          <p className="hint">
-            {isSupabaseConfigured
-              ? '관리자 계정은 Supabase > Authentication > Users 에서 직접 만들어 주세요. (README 3-5단계)'
-              : '지금은 데모 모드예요. 아무 이메일/비밀번호로 로그인해 등록 화면을 미리 써 볼 수 있고, 등록한 자료는 이 브라우저에만 저장돼요.'}
-          </p>
-        </div>
-      </section>
-    )
-  }
-
-  return (
-    <section className="pane">
-      <div className="admin-head">
-        <div>
-          <p className="admin-who">{session.user?.email || '관리자'} 님</p>
-          <p className="small">등록된 자료 {items.length}건</p>
-        </div>
-        <button type="button" className="btn btn-ghost" onClick={onSignOut}>
-          로그아웃
-        </button>
-      </div>
-
-      <form ref={formRef} className="editor" onSubmit={handleSubmit}>
-        <div className="editor-head">
-          <h2>{form.id ? '자료 수정' : '새 자료 등록'}</h2>
-          {form.id ? (
-            <button type="button" className="link-btn" onClick={resetForm}>
-              새 자료로 바꾸기
-            </button>
-          ) : null}
-        </div>
-
-        <label className="field">
-          <span>제목 *</span>
-          <input
-            type="text"
-            value={form.title}
-            onChange={(event) => setForm({ ...form, title: event.target.value })}
-            placeholder="예: WiFi 7 공유기 설치 정리"
-            maxLength={120}
-            required
-          />
-        </label>
-
-        <label className="field">
-          <span>키워드 (쉼표로 구분)</span>
-          <input
-            type="text"
-            value={form.tags}
-            onChange={(event) => setForm({ ...form, tags: event.target.value })}
-            placeholder="예: WiFi7, 공유기, 설치"
-          />
-          {form.tags.trim() ? (
-            <span className="tag-preview">
-              {splitTags(form.tags).map((tag) => (
-                <span key={tag} className="tag tag-static">
-                  #{tag}
-                </span>
-              ))}
-            </span>
-          ) : null}
-        </label>
-
-        <label className="field">
-          <span>본문</span>
-          <textarea
-            value={form.body}
-            onChange={(event) => setForm({ ...form, body: event.target.value })}
-            placeholder={
-              form.lockedOriginal
-                ? '잠긴 자료예요. 잠금을 새로 걸려면 본문을 다시 입력하고 새 열람 비밀번호를 넣어 주세요.'
-                : '자료 내용을 붙여넣거나 입력하세요. 검색은 제목·키워드·본문 전체에서 찾아요.'
-            }
-            rows={7}
-          />
-        </label>
-
-        <label className="field">
-          <span>열람 비밀번호 (선택)</span>
-          <input
-            type="text"
-            value={form.lockPassword}
-            onChange={(event) => setForm({ ...form, lockPassword: event.target.value })}
-            placeholder="비워 두면 누구나 볼 수 있어요"
-            autoComplete="off"
-            spellCheck="false"
-          />
-          <span className="field-help">
-            비밀번호를 넣으면 본문과 사진을 암호화해 잠가요. 검색은 제목·키워드로만 되고, 비밀번호를 아는 사람만 열람할 수 있어요.
-            {form.lockedOriginal ? ' (지금 잠긴 자료 — 비워 두면 기존 내용 그대로 유지)' : ''}
-          </span>
-        </label>
-
-        <div className="field">
-          <span>사진 (선택)</span>
-          <div className="upload-row">
-            <div className="upload-preview">
-              {preview ? <img src={preview} alt="올릴 사진 미리보기" /> : <ImageIcon />}
-            </div>
-            <div className="upload-actions">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                onChange={handlePickFile}
-                id="photo-input"
-                className="file-input"
-              />
-              <label htmlFor="photo-input" className="btn btn-ghost">
-                사진 선택
-              </label>
-              {preview ? (
-                <button
-                  type="button"
-                  className="link-btn"
-                  onClick={() => {
-                    if (preview.startsWith('blob:')) URL.revokeObjectURL(preview)
-                    setPreview('')
-                    setForm({ ...form, image_url: null })
-                    if (fileRef.current) fileRef.current.value = ''
-                  }}
-                >
-                  사진 빼기
-                </button>
-              ) : null}
-              <p className="small">큰 사진은 자동으로 줄여서 올려요 (최대 {MAX_UPLOAD_MB}MB)</p>
-            </div>
-          </div>
-        </div>
-
-        <button type="submit" className="btn btn-primary" disabled={saving}>
-          {saving ? '저장 중…' : form.id ? '수정 저장' : '등록하기'}
-        </button>
-      </form>
-
-      <div className="admin-list-head">
-        <h2>등록된 자료</h2>
-        <button type="button" className="link-btn" onClick={onRefresh} disabled={loading}>
-          새로고침
-        </button>
-      </div>
-
-      {loading ? (
-        <div className="skeleton-list">
-          <div className="skeleton" />
-        </div>
-      ) : items.length ? (
-        <ul className="admin-list">
-          {items.map((item) => (
-            <li key={item.id} className="admin-item">
-              <button
-                type="button"
-                className="admin-thumb"
-                onClick={() => (item.image_url ? setViewer(item.image_url) : null)}
-                aria-label={item.image_url ? '사진 크게 보기' : '사진 없음'}
-              >
-                {item.image_url ? <img src={item.image_url} alt="" loading="lazy" /> : <ImageIcon />}
-              </button>
-              <div className="admin-item-main">
-                <p className="admin-item-title">
-                  {isLockedItem(item) ? '🔒 ' : ''}
-                  {item.title}
-                </p>
-                <p className="small">
-                  {(item.tags || []).map((tag) => `#${tag}`).join(' ')} {formatDate(item.created_at)}
-                </p>
-              </div>
-              <div className="admin-item-actions">
-                <button type="button" className="link-btn" onClick={() => startEdit(item)}>
-                  수정
-                </button>
-                <button
-                  type="button"
-                  className="link-btn danger"
-                  onClick={() => handleDelete(item)}
-                  disabled={busyId === item.id}
-                >
-                  {busyId === item.id ? '삭제 중…' : '삭제'}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="empty small">아직 등록된 자료가 없어요. 위에서 첫 자료를 등록해 보세요.</p>
-      )}
-
-      {viewer ? (
-        <div className="viewer" onClick={() => setViewer(null)} role="dialog" aria-modal="true">
-          <button type="button" className="viewer-close" onClick={() => setViewer(null)} aria-label="닫기">
-            <CloseIcon />
-          </button>
-          <img src={viewer} alt="자료 사진 크게 보기" onClick={(event) => event.stopPropagation()} />
-        </div>
-      ) : null}
-    </section>
-  )
-}
-
 /* ----------------------------------------------------------------- App */
 
 export default function App() {
   const [tab, setTab] = useState('search')
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [initialCachedItems] = useState(() => (isSupabaseConfigured ? readItemsCache() : []))
+  const [items, setItems] = useState(initialCachedItems)
+  const [loading, setLoading] = useState(initialCachedItems.length === 0)
   const [loadError, setLoadError] = useState('')
   const [session, setSession] = useState(null)
   const [toast, setToast] = useState(null)
@@ -1224,14 +548,14 @@ export default function App() {
     if (toastTimer.current) clearTimeout(toastTimer.current)
   }, [])
 
-  const loadItems = useCallback(async () => {
+  const loadItems = useCallback(async ({ background = false } = {}) => {
     if (!isSupabaseConfigured) {
       setItems(readDemoItems())
       setLoadError('')
       setLoading(false)
       return
     }
-    setLoading(true)
+    if (!background) setLoading(true)
     setLoadError('')
     const { data, error } = await supabase
       .from(ITEMS_TABLE)
@@ -1239,16 +563,27 @@ export default function App() {
       .order('created_at', { ascending: false })
       .limit(1000)
     if (error) {
-      setLoadError(error.message)
+      if (background) {
+        // 캐시로 이미 화면을 보여 주는 중이면 저장된 자료를 그대로 두고 토스트로만 알립니다.
+        showToast('최신 자료를 불러오지 못했어요. 저장된 자료를 보여드려요.', 'error')
+      } else {
+        setLoadError(error.message)
+      }
     } else {
-      setItems(Array.isArray(data) ? data : [])
+      const list = Array.isArray(data) ? data : []
+      setItems(list)
+      writeItemsCache(list)
+      setLoadError('')
     }
     setLoading(false)
-  }, [])
+  }, [showToast])
+
+  const refreshItems = useCallback(() => loadItems(), [loadItems])
 
   useEffect(() => {
-    loadItems()
-  }, [loadItems])
+    // 캐시가 있으면 화면을 바로 띄우고, 최신 자료는 뒤에서 조용히 다시 받아 옵니다.
+    loadItems({ background: initialCachedItems.length > 0 })
+  }, [loadItems, initialCachedItems.length])
 
   useEffect(() => {
     if (!isSupabaseConfigured) return undefined
@@ -1316,23 +651,27 @@ export default function App() {
 
       <main className="app-main">
         {tab === 'search' ? (
-          <SearchTab items={items} loading={loading} loadError={loadError} onRetry={loadItems} />
-        ) : tab === 'remote' ? (
-          <RemoteTab showToast={showToast} />
-        ) : tab === 'branch' ? (
-          <BranchTab showToast={showToast} />
-        ) : tab === 'contact' ? (
-          <ContactTab showToast={showToast} />
+          <SearchTab items={items} loading={loading} loadError={loadError} onRetry={refreshItems} />
         ) : (
-          <AdminTab
-            items={items}
-            session={session}
-            loading={loading}
-            onSignIn={signIn}
-            onSignOut={signOut}
-            onRefresh={loadItems}
-            showToast={showToast}
-          />
+          <Suspense fallback={<div className="empty">불러오는 중…</div>}>
+            {tab === 'remote' ? (
+              <RemoteTab showToast={showToast} />
+            ) : tab === 'branch' ? (
+              <BranchTab showToast={showToast} />
+            ) : tab === 'contact' ? (
+              <ContactTab showToast={showToast} />
+            ) : (
+              <AdminTab
+                items={items}
+                session={session}
+                loading={loading}
+                onSignIn={signIn}
+                onSignOut={signOut}
+                onRefresh={refreshItems}
+                showToast={showToast}
+              />
+            )}
+          </Suspense>
         )}
       </main>
 
