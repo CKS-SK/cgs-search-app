@@ -206,8 +206,8 @@ mark {
   box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35), 0 0 16px rgba(96, 165, 250, 0.55);
 }
 
-/* 관리자 탭이 탭바에서 빠져 4개가 되었으니 좁은 폭에서도 여유가 있습니다 */
-@media (max-width: 380px) {
+/* 관리자 아이콘이 헤더 오른쪽에 들어와도 제목·부제가 한 줄에 들어가도록 폭마다 미세 조정 */
+@media (max-width: 420px) {
   .app-header {
     padding-left: 16px;
     padding-right: 16px;
@@ -221,6 +221,43 @@ mark {
     width: 36px;
     height: 36px;
     border-radius: 11px;
+  }
+
+  .brand p {
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-header {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+  }
+
+  .brand h1 {
+    font-size: 18px;
+  }
+
+  .admin-entry {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .brand p {
+    font-size: 10.5px;
+    letter-spacing: -0.02em;
   }
 }
 
