@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured, ITEMS_TABLE } from './supabaseClient'
 import { isLockedItem, decryptLockedBody, LOCK_ERROR_MESSAGE, formatDate, readDemoItems } from './itemUtils'
-import { SearchIcon, AdminIcon, RemoteIcon, BranchIcon, ContactIcon, CloseIcon } from './icons'
+import { SearchIcon, RemoteIcon, BranchIcon, ContactIcon, CloseIcon } from './icons'
 import InstallBanner from './InstallBanner'
 
 const RemoteTab = lazy(() => import('./RemoteTab'))
@@ -628,10 +628,20 @@ export default function App() {
       <header className="app-header">
         <div className="brand">
           <img src={LOGO_SRC} alt="" className="brand-logo" />
-          <div>
+          <div className="brand-text">
             <h1>ㅊㄱㅅ 자료검색</h1>
             <p>자료·리모컨 코드·지점 주소·연락처를 바로 찾아요</p>
           </div>
+          <button
+            type="button"
+            className={tab === 'admin' ? 'admin-entry active' : 'admin-entry'}
+            onClick={() => setTab(tab === 'admin' ? 'search' : 'admin')}
+            aria-label="관리자"
+            title="관리자"
+            aria-pressed={tab === 'admin'}
+          >
+            <img src={LOGO_SRC} alt="" className="admin-entry-icon" />
+          </button>
         </div>
       </header>
 
@@ -719,17 +729,6 @@ export default function App() {
             <ContactIcon />
           </span>
           연락처
-        </button>
-        <button
-          type="button"
-          className={tab === 'admin' ? 'tab active' : 'tab'}
-          onClick={() => setTab('admin')}
-          aria-current={tab === 'admin' ? 'page' : undefined}
-        >
-          <span className="tab-icon">
-            <AdminIcon />
-          </span>
-          관리자
         </button>
       </nav>
 

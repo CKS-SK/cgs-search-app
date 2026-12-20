@@ -154,6 +154,11 @@ mark {
   flex: 0 0 auto;
 }
 
+.brand-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .brand h1 {
   font-size: 19px;
   font-weight: 800;
@@ -164,6 +169,59 @@ mark {
   margin-top: 3px;
   font-size: 12.5px;
   color: rgba(226, 236, 252, 0.74);
+}
+
+/* 상단 우측 관리자 아이콘 (상단 로고와 같은 ㅊㄱㅅ 미니 아이콘) */
+.admin-entry {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  border-radius: 12px;
+  background: rgba(7, 16, 32, 0.55);
+  box-shadow: 0 5px 14px rgba(3, 10, 22, 0.45);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.admin-entry-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 11px;
+}
+
+.admin-entry:active {
+  transform: scale(0.95);
+}
+
+.admin-entry.active {
+  border-color: rgba(147, 197, 253, 0.95);
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35), 0 0 16px rgba(96, 165, 250, 0.55);
+}
+
+/* 관리자 탭이 탭바에서 빠져 4개가 되었으니 좁은 폭에서도 여유가 있습니다 */
+@media (max-width: 380px) {
+  .app-header {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .brand {
+    gap: 10px;
+  }
+
+  .admin-entry {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
 }
 
 .app-main {
