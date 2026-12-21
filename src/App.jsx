@@ -723,6 +723,17 @@ export default function App() {
         </button>
         <button
           type="button"
+          className={tab === 'rnid' ? 'tab active' : 'tab'}
+          onClick={() => setTab('rnid')}
+          aria-current={tab === 'rnid' ? 'page' : undefined}
+        >
+          <span className="tab-icon">
+            <RnidIcon />
+          </span>
+          RNID
+        </button>
+        <button
+          type="button"
           className={tab === 'branch' ? 'tab active' : 'tab'}
           onClick={() => setTab('branch')}
           aria-current={tab === 'branch' ? 'page' : undefined}
@@ -742,17 +753,6 @@ export default function App() {
             <ContactIcon />
           </span>
           연락처
-        </button>
-        <button
-          type="button"
-          className={tab === 'rnid' ? 'tab active' : 'tab'}
-          onClick={() => setTab('rnid')}
-          aria-current={tab === 'rnid' ? 'page' : undefined}
-        >
-          <span className="tab-icon">
-            <RnidIcon />
-          </span>
-          RNID
         </button>
       </nav>
 
