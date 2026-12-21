@@ -1,13 +1,14 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured, ITEMS_TABLE } from './supabaseClient'
 import { isLockedItem, decryptLockedBody, LOCK_ERROR_MESSAGE, formatDate, readDemoItems } from './itemUtils'
-import { SearchIcon, RemoteIcon, BranchIcon, ContactIcon, CloseIcon } from './icons'
+import { SearchIcon, RemoteIcon, BranchIcon, ContactIcon, RnidIcon, CloseIcon } from './icons'
 import InstallBanner from './InstallBanner'
 import { useBackLayer } from './backNav'
 
 const RemoteTab = lazy(() => import('./RemoteTab'))
 const BranchTab = lazy(() => import('./BranchTab'))
 const ContactTab = lazy(() => import('./ContactTab'))
+const RnidTab = lazy(() => import('./RnidTab'))
 const AdminTab = lazy(() => import('./AdminTab'))
 
 const LOGO_SRC = `${import.meta.env.BASE_URL}icon.png`
@@ -545,7 +546,7 @@ export default function App() {
   const [bannerHidden, setBannerHidden] = useState(false)
   const toastTimer = useRef(null)
 
-  // 뒤로가기: 검색 탭이 아닌 탭(리모컨 코드·지점 안내·연락처·관리자)에서 누르면 검색 탭으로 돌아갑니다.
+  // 뒤로가기: 검색 탭이 아닌 탭(리모컨 코드·지점 안내·연락처·RNID·관리자)에서 누르면 검색 탭으로 돌아갑니다.
   useBackLayer(tab !== 'search', () => setTab('search'))
 
   const showToast = useCallback((message, tone = 'info') => {
@@ -680,6 +681,8 @@ export default function App() {
               <BranchTab showToast={showToast} />
             ) : tab === 'contact' ? (
               <ContactTab showToast={showToast} />
+            ) : tab === 'rnid' ? (
+              <RnidTab showToast={showToast} />
             ) : (
               <AdminTab
                 items={items}
@@ -739,6 +742,17 @@ export default function App() {
             <ContactIcon />
           </span>
           연락처
+        </button>
+        <button
+          type="button"
+          className={tab === 'rnid' ? 'tab active' : 'tab'}
+          onClick={() => setTab('rnid')}
+          aria-current={tab === 'rnid' ? 'page' : undefined}
+        >
+          <span className="tab-icon">
+            <RnidIcon />
+          </span>
+          RNID
         </button>
       </nav>
 

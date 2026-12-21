@@ -33,6 +33,17 @@ export const ContactIcon = () => (
   </svg>
 )
 
+// RNID — 아파트 건물과 단자(회선)를 함께 나타내는 아이콘
+export const RnidIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5 21V7.4L12 3l7 4.4V21" />
+    <path d="M3.2 21h17.6" />
+    <path d="M8.8 9h1.8M13.4 9h1.8M8.8 12.4h1.8M13.4 12.4h1.8" />
+    <path d="M9.6 21v-4.4h4.8V21" />
+    <circle cx="18.4" cy="5.6" r="1.5" />
+  </svg>
+)
+
 export const CloseIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6 6l12 12M18 6 6 18" />
