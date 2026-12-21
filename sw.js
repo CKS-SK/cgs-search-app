@@ -6,7 +6,7 @@
      모든 주소는 등록 범위(self.registration.scope) 기준 상대 경로로 계산합니다.
    =================================================================== */
 
-const CACHE_VERSION = 'cgs-search-v10'
+const CACHE_VERSION = 'cgs-search-v11'
 const SHELL_FILES = ['', 'index.html', 'manifest.webmanifest', 'icon.png', 'icon-192.png', 'store-icon-512.png']
 
 const scopeUrl = (path = '') => new URL(path, self.registration.scope).href
