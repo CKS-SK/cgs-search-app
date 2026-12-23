@@ -171,7 +171,7 @@ function translateAuthError(message) {
 
 /* ---------------------------------------------------------------- 카드 */
 
-function ItemCard({ item, tokens, onTagClick, onOpenImage, unlocked, onUnlocked }) {
+function ItemCard({ item, tokens, onOpenImage, unlocked, onUnlocked }) {
   const locked = isLockedItem(item)
   const revealed = locked ? unlocked : null
   const [expanded, setExpanded] = useState(false)
@@ -242,24 +242,6 @@ function ItemCard({ item, tokens, onTagClick, onOpenImage, unlocked, onUnlocked 
             )
           ) : null}
         </div>
-
-        {(item.tags || []).length ? (
-          <div className="tag-row">
-            {(item.tags || []).map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                className="tag"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onTagClick(tag)
-                }}
-              >
-                #{tag}
-              </button>
-            ))}
-          </div>
-        ) : null}
 
         {locked && !revealed ? (
           unlockOpen ? (
@@ -376,20 +358,6 @@ function SearchTab({ items, loading, loadError, onRetry }) {
     return { list: relaxed, loose: true }
   }, [items, tokens, activeTag])
 
-  const popularTags = useMemo(() => {
-    const counts = new Map()
-    items.forEach((item) => {
-      ;(item.tags || []).forEach((tag) => {
-        const key = String(tag || '').trim()
-        if (key) counts.set(key, (counts.get(key) || 0) + 1)
-      })
-    })
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'))
-      .slice(0, 10)
-      .map(([tag]) => tag)
-  }, [items])
-
   useEffect(() => {
     if (!viewer) return undefined
     const onKey = (event) => {
@@ -402,11 +370,6 @@ function SearchTab({ items, loading, loadError, onRetry }) {
       document.body.classList.remove('no-scroll')
     }
   }, [viewer])
-
-  const applyTag = (tag) => {
-    setActiveTag((current) => (current === tag ? '' : tag))
-    inputRef.current?.focus()
-  }
 
   return (
     <section className="pane">
@@ -439,29 +402,6 @@ function SearchTab({ items, loading, loadError, onRetry }) {
         ) : null}
       </form>
 
-      {popularTags.length ? (
-        <div className="chip-block">
-          <span className="chip-label">인기 키워드</span>
-          <div className="chip-row">
-            {activeTag ? (
-              <button type="button" className="chip chip-active" onClick={() => setActiveTag('')}>
-                #{activeTag} ✕
-              </button>
-            ) : null}
-            {popularTags.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                className={activeTag === tag ? 'chip chip-active' : 'chip'}
-                onClick={() => applyTag(tag)}
-              >
-                #{tag}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
       <div className="result-head">
         <span>
           {loading ? '자료를 불러오는 중…' : `자료 ${result.list.length}건`}
@@ -493,7 +433,6 @@ function SearchTab({ items, loading, loadError, onRetry }) {
               key={item.id}
               item={item}
               tokens={tokens}
-              onTagClick={applyTag}
               onOpenImage={setViewer}
               unlocked={unlockedMap[item.id] || null}
               onUnlocked={handleUnlocked}
