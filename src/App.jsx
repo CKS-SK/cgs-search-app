@@ -517,6 +517,37 @@ function SearchTab({ items, loading, loadError, onRetry }) {
   )
 }
 
+/* ------------------------------------------------------------ 상단 시계 */
+
+const CLOCK_WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+
+/** 현재 시각을 '2026년 12월 24일 (목)' + '01:20:05'(24시간제)로 나눠 돌려줍니다. */
+function formatClock(date) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return {
+    date: `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일 (${CLOCK_WEEKDAYS[date.getDay()]})`,
+    time: `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`,
+  }
+}
+
+/** 상단 헤더 아래 한 줄로 표시하는 실시간 날짜·시간 (기기 로컬 시간, 1초마다 갱신) */
+function HeaderClock() {
+  const [now, setNow] = useState(() => new Date())
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const { date, time } = formatClock(now)
+  return (
+    <div className="header-clock" role="timer" aria-label="현재 날짜와 시간">
+      <span className="header-clock-date">{date}</span>
+      <span className="header-clock-time">{time}</span>
+    </div>
+  )
+}
+
 /* ----------------------------------------------------------------- App */
 
 export default function App() {
@@ -713,6 +744,7 @@ export default function App() {
             </span>
           </button>
         </div>
+        <HeaderClock />
       </header>
 
       <InstallBanner onInstalled={handleAppInstalled} />

@@ -117,11 +117,45 @@ mark {
 
 /* 상단 헤더 — 깔끔 네이비형(1안): 고른 네이비-블루 가로 그라데이션 */
 .app-header {
+  --header-pad-x: 18px;
   position: relative;
-  padding: calc(env(safe-area-inset-top, 0px) + 18px) 18px 20px;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) var(--header-pad-x) 20px;
   background: linear-gradient(120deg, #0E264A 0%, #184276 100%);
   color: #fff;
   overflow: hidden;
+}
+
+/* 헤더 아래 한 줄 실시간 시계 바 — 구분선 아래 살짝 어두운 띠 */
+.header-clock {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 27px;
+  margin: 14px calc(var(--header-pad-x) * -1) -20px;
+  padding: 0 var(--header-pad-x);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.14);
+  color: #D8E8FC;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.header-clock-date {
+  color: #D8E8FC;
+}
+
+.header-clock-time {
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .brand {
@@ -226,8 +260,7 @@ mark {
 /* 좁은 화면에서도 로고·제목·부제·관리자 버튼이 겹치지 않고 한 줄에 들어가도록 폭마다 미세 조정 */
 @media (max-width: 420px) {
   .app-header {
-    padding-left: 16px;
-    padding-right: 16px;
+    --header-pad-x: 16px;
   }
 
   .brand {
@@ -260,8 +293,12 @@ mark {
 
 @media (max-width: 380px) {
   .app-header {
-    padding-left: 14px;
-    padding-right: 14px;
+    --header-pad-x: 14px;
+  }
+
+  .header-clock {
+    gap: 6px;
+    font-size: 11.5px;
   }
 
   .brand {
