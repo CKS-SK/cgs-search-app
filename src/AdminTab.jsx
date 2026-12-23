@@ -15,6 +15,13 @@ import {
 } from './itemUtils'
 import { AdminIcon, CloseIcon, ImageIcon } from './icons'
 import { useBackLayer } from './backNav'
+import {
+  OCR_FAIL_MESSAGE,
+  OCR_SKIP_MESSAGE,
+  cancelOcr,
+  mergeTags,
+  recognizeImageKeywords
+} from './ocrKeywords'
 
 export default function AdminTab({ items, session, loading, onSignIn, onSignOut, onRefresh, showToast }) {
   const [email, setEmail] = useState('')
@@ -25,11 +32,39 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
   const [preview, setPreview] = useState('')
   const [busyId, setBusyId] = useState(null)
   const [viewer, setViewer] = useState(null)
+  // 자동 OCR(사진 속 글자 추출) — 잠금 비밀번호가 비어 있을 때만 실행합니다.
+  const [ocrKeywords, setOcrKeywords] = useState([])
+  const [ocrPhase, setOcrPhase] = useState('idle') // idle | running | done | error | skipped
+  const [ocrPercent, setOcrPercent] = useState(0)
+  const ocrRunRef = useRef(0)
   const fileRef = useRef(null)
   const formRef = useRef(null)
 
+  // 잠금 자료(열람 비밀번호 입력 또는 이미 잠긴 자료)는 보안을 위해 OCR을 건너뜁니다.
+  const ocrBlocked = Boolean(form.lockPassword || form.lockedOriginal)
+
   // 뒤로가기: 사진 크게 보기가 열려 있으면 먼저 닫습니다.
   useBackLayer(Boolean(viewer), () => setViewer(null))
+
+  // 잠금 비밀번호를 입력하는 순간 진행 중인 OCR을 멈추고 추출된 임시 키워드를 지웁니다.
+  // (저장 전 추출 키워드가 평문으로 남아 잠금 자료와 섞이지 않도록)
+  useEffect(() => {
+    if (ocrBlocked) {
+      ocrRunRef.current += 1
+      cancelOcr()
+      setOcrKeywords((previous) => (previous.length ? [] : previous))
+      setOcrPercent(0)
+      setOcrPhase('skipped')
+    } else {
+      setOcrPhase((previous) => (previous === 'skipped' ? 'idle' : previous))
+    }
+  }, [ocrBlocked])
+
+  // 화면을 떠날 때 진행 중인 OCR 작업을 정리합니다.
+  useEffect(() => () => {
+    ocrRunRef.current += 1
+    cancelOcr()
+  }, [])
 
   useEffect(() => {
     if (!viewer) return undefined
@@ -62,9 +97,46 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
     }
   }
 
+  function resetOcr() {
+    ocrRunRef.current += 1
+    cancelOcr()
+    setOcrKeywords([])
+    setOcrPercent(0)
+    setOcrPhase('idle')
+  }
+
+  /** 사진에서 글자를 읽어 자동 키워드로 채웁니다. 실패해도 저장은 막지 않습니다. */
+  async function runOcr(source) {
+    if (!source || ocrBlocked) return
+    ocrRunRef.current += 1
+    const runId = ocrRunRef.current
+    cancelOcr()
+    setOcrPhase('running')
+    setOcrPercent(0)
+    try {
+      const result = await recognizeImageKeywords(source, {
+        onProgress: ({ progress }) => {
+          if (runId !== ocrRunRef.current) return
+          if (typeof progress === 'number') setOcrPercent(progress)
+        }
+      })
+      if (runId !== ocrRunRef.current || !result) return
+      setOcrKeywords(result.keywords || [])
+      setOcrPercent(100)
+      setOcrPhase('done')
+    } catch (error) {
+      if (runId !== ocrRunRef.current) return
+      console.warn('[OCR] 글자 자동 추출 실패', error)
+      setOcrKeywords([])
+      setOcrPercent(0)
+      setOcrPhase('error')
+    }
+  }
+
   function resetForm() {
     setForm(emptyForm())
     setPreview('')
+    resetOcr()
     if (fileRef.current) fileRef.current.value = ''
   }
 
@@ -83,9 +155,36 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
     }
     if (preview && preview.startsWith('blob:')) URL.revokeObjectURL(preview)
     setPreview(URL.createObjectURL(file))
+    setOcrKeywords([])
+    setOcrPercent(0)
+    if (ocrBlocked) {
+      setOcrPhase('skipped')
+    } else {
+      setOcrPhase('idle')
+      runOcr(file)
+    }
+  }
+
+  /** 수정 모드의 기존 사진이나 새로 고른 사진으로 OCR을 다시 실행합니다. */
+  function handleRereadOcr() {
+    if (ocrBlocked) return
+    const file = fileRef.current?.files?.[0]
+    const source = file || preview
+    if (!source) {
+      showToast('먼저 사진을 선택해 주세요.', 'error')
+      return
+    }
+    setOcrKeywords([])
+    setOcrPercent(0)
+    runOcr(source)
   }
 
   function startEdit(item) {
+    setOcrKeywords([])
+    setOcrPercent(0)
+    ocrRunRef.current += 1
+    cancelOcr()
+    setOcrPhase(isLockedItem(item) ? 'skipped' : 'idle')
     if (isLockedItem(item)) {
       setForm({
         id: item.id,
@@ -125,6 +224,8 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
     setSaving(true)
     try {
       const file = fileRef.current?.files?.[0]
+      // 직접 입력한 태그 + 자동 추출 키워드(잠금 자료에는 절대 합치지 않음)
+      const finalTags = mergeTags(splitTags(form.tags), lockPassword ? [] : ocrKeywords)
       let payload
 
       if (lockPassword) {
@@ -152,7 +253,7 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
         )
         payload = {
           title,
-          tags: splitTags(form.tags),
+          tags: mergeTags(splitTags(form.tags), []),
           body: lockedBody,
           image_url: null
         }
@@ -160,7 +261,7 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
         // 잠긴 자료를 비밀번호 없이 수정하면 제목·키워드만 바꾸고 기존 암호문은 그대로 둡니다.
         payload = {
           title,
-          tags: splitTags(form.tags),
+          tags: finalTags,
           body: form.lockedOriginal,
           image_url: null
         }
@@ -182,7 +283,7 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
         }
         payload = {
           title,
-          tags: splitTags(form.tags),
+          tags: finalTags,
           body: form.body.trim(),
           image_url: imageUrl || null
         }
@@ -401,6 +502,16 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
               <label htmlFor="photo-input" className="btn btn-ghost">
                 사진 선택
               </label>
+              {preview && !ocrBlocked ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={handleRereadOcr}
+                  disabled={ocrPhase === 'running'}
+                >
+                  사진 글자 다시 읽기
+                </button>
+              ) : null}
               {preview ? (
                 <button
                   type="button"
@@ -409,6 +520,7 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
                     if (preview.startsWith('blob:')) URL.revokeObjectURL(preview)
                     setPreview('')
                     setForm({ ...form, image_url: null })
+                    resetOcr()
                     if (fileRef.current) fileRef.current.value = ''
                   }}
                 >
@@ -417,6 +529,67 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
               ) : null}
               <p className="small">큰 사진은 자동으로 줄여서 올려요 (최대 {MAX_UPLOAD_MB}MB)</p>
             </div>
+          </div>
+
+          <div className="ocr-panel">
+            {ocrBlocked ? (
+              <p className="ocr-note ocr-note-muted" role="status">
+                {OCR_SKIP_MESSAGE}
+              </p>
+            ) : null}
+
+            {!ocrBlocked && ocrPhase === 'running' ? (
+              <p className="ocr-note ocr-note-running" role="status">
+                <span className="ocr-spinner" aria-hidden="true" />
+                사진 속 글자 읽는 중... {ocrPercent}%
+              </p>
+            ) : null}
+
+            {!ocrBlocked && ocrPhase === 'done' && ocrKeywords.length > 0 ? (
+              <p className="ocr-note ocr-note-done" role="status">
+                자동 추출 키워드 {ocrKeywords.length}개 추가됨
+              </p>
+            ) : null}
+
+            {!ocrBlocked && ocrPhase === 'done' && ocrKeywords.length === 0 ? (
+              <p className="ocr-note ocr-note-muted" role="status">
+                사진에서 찾을 만한 글자가 없었어요. 직접 키워드를 입력해 주세요.
+              </p>
+            ) : null}
+
+            {!ocrBlocked && ocrPhase === 'error' ? (
+              <p className="ocr-note ocr-note-error" role="status">
+                {OCR_FAIL_MESSAGE}
+              </p>
+            ) : null}
+
+            {!ocrBlocked && ocrKeywords.length > 0 ? (
+              <div className="ocr-keywords">
+                <div className="ocr-keywords-head">
+                  <span className="small">자동 추출 키워드 — 눌러서 빼기 (저장할 때 키워드에 함께 들어가요)</span>
+                  <button type="button" className="link-btn" onClick={() => setOcrKeywords([])}>
+                    모두 지우기
+                  </button>
+                </div>
+                <div className="tag-preview ocr-tag-list">
+                  {ocrKeywords.map((keyword) => (
+                    <button
+                      type="button"
+                      key={keyword}
+                      className="tag ocr-tag"
+                      onClick={() => setOcrKeywords((previous) => previous.filter((entry) => entry !== keyword))}
+                      aria-label={`${keyword} 키워드 빼기`}
+                      title="눌러서 이 키워드 빼기"
+                    >
+                      #{keyword}
+                      <span className="ocr-tag-x" aria-hidden="true">
+                        ×
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
 
