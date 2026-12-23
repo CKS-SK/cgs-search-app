@@ -688,6 +688,10 @@ mark {
 }
 
 @media (max-width: 420px) {
+  .app-header.is-holiday .brand {
+    gap: 6px;
+  }
+
   .app-header.is-holiday .brand p {
     font-size: 10px;
     letter-spacing: -0.04em;
