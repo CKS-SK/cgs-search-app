@@ -2568,3 +2568,44 @@ mark {
     background: #0d1626;
   }
 }
+
+/* ------------------------------------------------- 좌우 스와이프 탭 전환 */
+
+/* 탭이 바뀔 때 새 화면이 진행 방향에서 살짝 밀려 들어옵니다.
+   등장 순간(0.2s)에만 transform 을 쓰고 끝나면 남기지 않아
+   고정 헤더·탭바와 전체 화면 뷰어(position: fixed)가 그대로 제자리에 있습니다. */
+.tab-pane {
+  animation: tabPaneInRight 0.2s ease-out;
+}
+
+.tab-pane.from-left {
+  animation-name: tabPaneInLeft;
+}
+
+@keyframes tabPaneInRight {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tabPaneInLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-pane {
+    animation: none;
+  }
+}

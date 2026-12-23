@@ -15,6 +15,48 @@ const AdminTab = lazy(() => import('./AdminTab'))
 const LOGO_SRC = `${import.meta.env.BASE_URL}icon.png`
 const ITEMS_CACHE_KEY = 'cgs-items-cache-v1'
 
+/** 좌우 스와이프로 오가는 하단 탭 순서 (탭바와 같은 순서) */
+const TAB_ORDER = ['search', 'remote', 'rnid', 'policy', 'branch', 'contact']
+
+/* ---------------------------------------------------- 좌우 스와이프 감지 */
+
+// 입력칸·지도·뷰어·탭바 안에서 시작한 터치는 스와이프로 보지 않습니다.
+const SWIPE_BLOCK_SELECTOR = [
+  'input',
+  'textarea',
+  'select',
+  '[contenteditable]:not([contenteditable="false"])',
+  '.map',
+  '[id*="map"]',
+  'iframe',
+  'canvas',
+  '.viewer',
+  '[role="dialog"]',
+  '.tabbar',
+].join(', ')
+
+/** 터치 시작 지점이 입력칸·지도·가로 스크롤 영역이면 스와이프를 쓰지 않습니다. */
+function isSwipeBlockedTarget(target) {
+  if (!(target instanceof Element)) return false
+  if (target.closest(SWIPE_BLOCK_SELECTOR)) return true
+  let el = target.parentElement
+  while (el && el !== document.body) {
+    if (el.scrollWidth > el.clientWidth + 1) {
+      const overflowX = window.getComputedStyle(el).overflowX
+      if (overflowX === 'auto' || overflowX === 'scroll') return true
+    }
+    el = el.parentElement
+  }
+  return false
+}
+
+/** 전체 화면 이미지 뷰어·모달·다이얼로그가 열려 있으면 스와이프를 무시합니다. */
+function isSwipeSuppressed() {
+  if (document.body.classList.contains('no-scroll')) return true
+  if (document.querySelector('[role="dialog"], .viewer')) return true
+  return false
+}
+
 /* ---------------------------------------------------- 검색 자료 로컬 캐시 */
 
 /** 앱을 열자마자 지난번 자료를 바로 보여 주기 위한 localStorage 캐시 */
@@ -477,6 +519,7 @@ function SearchTab({ items, loading, loadError, onRetry }) {
 
 export default function App() {
   const [tab, setTab] = useState('search')
+  const [slideDir, setSlideDir] = useState('from-right')
   const [initialCachedItems] = useState(() => (isSupabaseConfigured ? readItemsCache() : []))
   const [items, setItems] = useState(initialCachedItems)
   const [loading, setLoading] = useState(initialCachedItems.length === 0)
@@ -488,6 +531,75 @@ export default function App() {
 
   // 뒤로가기: 검색 탭이 아닌 탭(리모컨 코드·RNID·지점 안내·연락처·정책·관리자)에서 누르면 검색 탭으로 돌아갑니다.
   useBackLayer(tab !== 'search', () => setTab('search'))
+
+  const tabRef = useRef(tab)
+  tabRef.current = tab
+
+  /** 탭을 바꾸면서 새 화면이 어느 쪽에서 들어오는지 정해 슬라이드 느낌을 냅니다. */
+  const selectTab = useCallback((next) => {
+    const current = tabRef.current
+    if (current === next) return
+    const from = TAB_ORDER.indexOf(current)
+    const to = TAB_ORDER.indexOf(next)
+    setSlideDir(from !== -1 && to !== -1 && to < from ? 'from-left' : 'from-right')
+    setTab(next)
+  }, [])
+
+  // 좌우 스와이프(드래그)로 하단 탭 이동 — 왼쪽으로 밀면 다음 탭, 오른쪽으로 밀면 이전 탭.
+  useEffect(() => {
+    let start = null
+
+    const onTouchStart = (event) => {
+      start = null
+      if (event.touches.length !== 1) return
+      if (tabRef.current === 'admin' || isSwipeSuppressed()) return
+      if (isSwipeBlockedTarget(event.target)) return
+      const touch = event.touches[0]
+      start = { x: touch.clientX, y: touch.clientY, id: touch.identifier }
+    }
+
+    const onTouchMove = (event) => {
+      if (!start) return
+      // 핀치 줌 등 멀티터치나 도중에 열린 뷰어 → 이번 스와이프를 취소합니다.
+      if (event.touches.length !== 1 || isSwipeSuppressed()) start = null
+    }
+
+    const onTouchEnd = (event) => {
+      if (!start) return
+      const gesture = start
+      start = null
+      if (event.touches.length > 0) return
+      if (tabRef.current === 'admin' || isSwipeSuppressed()) return
+      const touch =
+        Array.from(event.changedTouches).find((item) => item.identifier === gesture.id) ||
+        event.changedTouches[0]
+      if (!touch) return
+      const dx = touch.clientX - gesture.x
+      const dy = touch.clientY - gesture.y
+      // 짧은 터치나 세로 스크롤이 우세한 이동은 탭을 바꾸지 않습니다.
+      if (Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy) * 1.4) return
+      const index = TAB_ORDER.indexOf(tabRef.current)
+      if (index === -1) return
+      const nextIndex = dx < 0 ? index + 1 : index - 1
+      if (nextIndex < 0 || nextIndex >= TAB_ORDER.length) return
+      selectTab(TAB_ORDER[nextIndex])
+    }
+
+    const onTouchCancel = () => {
+      start = null
+    }
+
+    document.addEventListener('touchstart', onTouchStart, { passive: true })
+    document.addEventListener('touchmove', onTouchMove, { passive: true })
+    document.addEventListener('touchend', onTouchEnd, { passive: true })
+    document.addEventListener('touchcancel', onTouchCancel, { passive: true })
+    return () => {
+      document.removeEventListener('touchstart', onTouchStart)
+      document.removeEventListener('touchmove', onTouchMove)
+      document.removeEventListener('touchend', onTouchEnd)
+      document.removeEventListener('touchcancel', onTouchCancel)
+    }
+  }, [selectTab])
 
   const showToast = useCallback((message, tone = 'info') => {
     setToast({ message, tone })
@@ -586,7 +698,7 @@ export default function App() {
           <button
             type="button"
             className={tab === 'admin' ? 'admin-entry active' : 'admin-entry'}
-            onClick={() => setTab(tab === 'admin' ? 'search' : 'admin')}
+            onClick={() => selectTab(tab === 'admin' ? 'search' : 'admin')}
             aria-label="관리자"
             title="관리자"
             aria-pressed={tab === 'admin'}
@@ -611,40 +723,43 @@ export default function App() {
       ) : null}
 
       <main className="app-main">
-        {tab === 'search' ? (
-          <SearchTab items={items} loading={loading} loadError={loadError} onRetry={refreshItems} />
-        ) : (
-          <Suspense fallback={<div className="empty">불러오는 중…</div>}>
-            {tab === 'remote' ? (
-              <RemoteTab showToast={showToast} />
-            ) : tab === 'branch' ? (
-              <BranchTab showToast={showToast} />
-            ) : tab === 'contact' ? (
-              <ContactTab showToast={showToast} />
-            ) : tab === 'rnid' ? (
-              <RnidTab showToast={showToast} />
-            ) : tab === 'policy' ? (
-              <PolicyTab showToast={showToast} />
-            ) : (
-              <AdminTab
-                items={items}
-                session={session}
-                loading={loading}
-                onSignIn={signIn}
-                onSignOut={signOut}
-                onRefresh={refreshItems}
-                showToast={showToast}
-              />
-            )}
-          </Suspense>
-        )}
+        {/* key={tab}: 탭이 바뀔 때마다 새 화면이 옆에서 살짝 밀려 들어오는 애니메이션 */}
+        <div key={tab} className={`tab-pane ${slideDir}`}>
+          {tab === 'search' ? (
+            <SearchTab items={items} loading={loading} loadError={loadError} onRetry={refreshItems} />
+          ) : (
+            <Suspense fallback={<div className="empty">불러오는 중…</div>}>
+              {tab === 'remote' ? (
+                <RemoteTab showToast={showToast} />
+              ) : tab === 'branch' ? (
+                <BranchTab showToast={showToast} />
+              ) : tab === 'contact' ? (
+                <ContactTab showToast={showToast} />
+              ) : tab === 'rnid' ? (
+                <RnidTab showToast={showToast} />
+              ) : tab === 'policy' ? (
+                <PolicyTab showToast={showToast} />
+              ) : (
+                <AdminTab
+                  items={items}
+                  session={session}
+                  loading={loading}
+                  onSignIn={signIn}
+                  onSignOut={signOut}
+                  onRefresh={refreshItems}
+                  showToast={showToast}
+                />
+              )}
+            </Suspense>
+          )}
+        </div>
       </main>
 
       <nav className="tabbar" aria-label="주요 화면">
         <button
           type="button"
           className={tab === 'search' ? 'tab active' : 'tab'}
-          onClick={() => setTab('search')}
+          onClick={() => selectTab('search')}
           aria-current={tab === 'search' ? 'page' : undefined}
         >
           <span className="tab-icon">
@@ -655,7 +770,7 @@ export default function App() {
         <button
           type="button"
           className={tab === 'remote' ? 'tab active' : 'tab'}
-          onClick={() => setTab('remote')}
+          onClick={() => selectTab('remote')}
           aria-current={tab === 'remote' ? 'page' : undefined}
         >
           <span className="tab-icon">
@@ -666,7 +781,7 @@ export default function App() {
         <button
           type="button"
           className={tab === 'rnid' ? 'tab active' : 'tab'}
-          onClick={() => setTab('rnid')}
+          onClick={() => selectTab('rnid')}
           aria-current={tab === 'rnid' ? 'page' : undefined}
         >
           <span className="tab-icon">
@@ -677,7 +792,7 @@ export default function App() {
         <button
           type="button"
           className={tab === 'policy' ? 'tab active' : 'tab'}
-          onClick={() => setTab('policy')}
+          onClick={() => selectTab('policy')}
           aria-current={tab === 'policy' ? 'page' : undefined}
         >
           <span className="tab-icon">
@@ -688,7 +803,7 @@ export default function App() {
         <button
           type="button"
           className={tab === 'branch' ? 'tab active' : 'tab'}
-          onClick={() => setTab('branch')}
+          onClick={() => selectTab('branch')}
           aria-current={tab === 'branch' ? 'page' : undefined}
         >
           <span className="tab-icon">
@@ -699,7 +814,7 @@ export default function App() {
         <button
           type="button"
           className={tab === 'contact' ? 'tab active' : 'tab'}
-          onClick={() => setTab('contact')}
+          onClick={() => selectTab('contact')}
           aria-current={tab === 'contact' ? 'page' : undefined}
         >
           <span className="tab-icon">
