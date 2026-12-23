@@ -19,13 +19,14 @@
   var p = new URLSearchParams(location.search);
   var h = p.get('holiday');
   var w = p.get('w') || '390';
+  var ih = p.get('ih') || '844';
   var v = p.get('v') || String(Date.now());
   var row = document.getElementById('row');
   function add(width) {
     var f = document.createElement('iframe');
     f.setAttribute('scrolling', 'no');
     f.width = String(width);
-    f.height = '844';
+    f.height = ih;
     f.src = '/cgs-search-app/?v=' + encodeURIComponent(v) + (h ? '&holiday=' + encodeURIComponent(h) : '');
     row.appendChild(f);
   }
