@@ -350,6 +350,16 @@ mark {
   align-items: center;
 }
 
+/* 전역 svg 규칙( stroke: currentColor; stroke-width: 1.9 )이 장식 도형에 흰 테두리를
+   덧입히지 않도록, 기념일 SVG 뿌리에서만 기본 stroke를 끕니다.
+   (각 도형에 직접 적은 fill/stroke/stroke-width 속성은 그대로 유지됩니다) */
+.holiday-art svg,
+.holiday-backdrop svg,
+.holiday-santa svg {
+  stroke: none;
+  stroke-width: 0;
+}
+
 /* 배경 패턴·장식 레이어 (텍스트 뒤, z-index 0) */
 .holiday-backdrop {
   position: absolute;
