@@ -737,6 +737,17 @@ export default function App() {
         </button>
         <button
           type="button"
+          className={tab === 'policy' ? 'tab active' : 'tab'}
+          onClick={() => setTab('policy')}
+          aria-current={tab === 'policy' ? 'page' : undefined}
+        >
+          <span className="tab-icon">
+            <PolicyIcon />
+          </span>
+          정책
+        </button>
+        <button
+          type="button"
           className={tab === 'branch' ? 'tab active' : 'tab'}
           onClick={() => setTab('branch')}
           aria-current={tab === 'branch' ? 'page' : undefined}
@@ -756,17 +767,6 @@ export default function App() {
             <ContactIcon />
           </span>
           연락처
-        </button>
-        <button
-          type="button"
-          className={tab === 'policy' ? 'tab active' : 'tab'}
-          onClick={() => setTab('policy')}
-          aria-current={tab === 'policy' ? 'page' : undefined}
-        >
-          <span className="tab-icon">
-            <PolicyIcon />
-          </span>
-          정책
         </button>
       </nav>
 
