@@ -1145,13 +1145,13 @@ mark {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 0 2px;
+  padding: 0 1px;
   border: none;
   background: transparent;
   color: #94a3b8;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
@@ -1160,18 +1160,19 @@ mark {
   height: 23px;
 }
 
-/* 탭이 5개가 되어 좁은 폭(360px대)에서도 라벨이 한 줄에 들어가도록 미세 조정 */
+/* 탭이 6개(검색·리모컨 코드·RNID·지점 안내·연락처·정책)가 되어
+   좁은 폭(360px대)에서도 라벨이 한 줄에 들어가도록 미세 조정 */
 @media (max-width: 380px) {
   .tab {
     gap: 2px;
     padding: 0 1px;
-    font-size: 11px;
-    letter-spacing: -0.03em;
+    font-size: 10.5px;
+    letter-spacing: -0.035em;
   }
 
   .tab-icon {
-    width: 22px;
-    height: 22px;
+    width: 21px;
+    height: 21px;
   }
 }
 
@@ -2289,9 +2290,11 @@ mark {
   }
 }
 
-/* --------------------------------------------------------------- RNID 탭 */
+/* --------------------------------------------------------- RNID·정책 탭 */
+/* RNID 탭과 정책 탭이 같은 '업데이트 예정' 안내 화면 톤을 씁니다. */
 
-.rnid-guide {
+.rnid-guide,
+.policy-guide {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2304,7 +2307,8 @@ mark {
   box-shadow: 0 10px 26px rgba(11, 25, 46, 0.18);
 }
 
-.rnid-guide-head {
+.rnid-guide-head,
+.policy-guide-head {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2313,7 +2317,8 @@ mark {
   letter-spacing: -0.01em;
 }
 
-.rnid-guide-tag {
+.rnid-guide-tag,
+.policy-guide-tag {
   flex: 0 0 auto;
   padding: 3px 9px;
   border: 1px solid var(--ice-line);
@@ -2325,12 +2330,14 @@ mark {
   letter-spacing: 0.04em;
 }
 
-.rnid-guide-head strong {
+.rnid-guide-head strong,
+.policy-guide-head strong {
   min-width: 0;
   word-break: keep-all;
 }
 
-.rnid-guide-foot {
+.rnid-guide-foot,
+.policy-guide-foot {
   font-size: 11.5px;
   line-height: 1.5;
   color: rgba(226, 236, 252, 0.68);
@@ -2358,7 +2365,8 @@ mark {
   color: #fde68a;
 }
 
-.rnid-empty {
+.rnid-empty,
+.policy-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2371,7 +2379,8 @@ mark {
   box-shadow: var(--shadow-sm);
 }
 
-.rnid-empty-icon {
+.rnid-empty-icon,
+.policy-empty-icon {
   width: 46px;
   height: 46px;
   padding: 11px;
@@ -2380,18 +2389,21 @@ mark {
   color: var(--navy-700);
 }
 
-.rnid-empty-title {
+.rnid-empty-title,
+.policy-empty-title {
   font-size: 14.5px;
   font-weight: 700;
   color: var(--navy-900);
   word-break: keep-all;
 }
 
-.rnid-empty .small {
+.rnid-empty .small,
+.policy-empty .small {
   max-width: 320px;
 }
 
-.rnid-preview {
+.rnid-preview,
+.policy-preview {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -2399,7 +2411,8 @@ mark {
   margin-top: 4px;
 }
 
-.rnid-preview-chip {
+.rnid-preview-chip,
+.policy-preview-chip {
   padding: 4px 10px;
   border: 1px solid var(--ice-line);
   border-radius: 999px;
@@ -2411,7 +2424,8 @@ mark {
 }
 
 @media (prefers-color-scheme: dark) {
-  .rnid-empty-title {
+  .rnid-empty-title,
+  .policy-empty-title {
     color: #e8eefa;
   }
 
@@ -2421,7 +2435,8 @@ mark {
     color: #fde68a;
   }
 
-  .rnid-preview-chip {
+  .rnid-preview-chip,
+  .policy-preview-chip {
     color: #bfdbfe;
   }
 }

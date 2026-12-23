@@ -44,6 +44,15 @@ export const RnidIcon = () => (
   </svg>
 )
 
+// 정책 — 접힌 모서리가 있는 문서 아이콘
+export const PolicyIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M6 3h7.6L18 7.4V21H6V3Z" />
+    <path d="M13.4 3v4.6H18" />
+    <path d="M9 12h6M9 15.6h4.2" />
+  </svg>
+)
+
 export const CloseIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6 6l12 12M18 6 6 18" />
