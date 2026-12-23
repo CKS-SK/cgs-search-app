@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ㅊㄱㅅ 기념일 테마 검증</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  #row { display: flex; gap: 10px; align-items: flex-start; }
+  iframe { border: 0; display: block; background: #ffffff; }
+  #meta { font: 12px Arial, sans-serif; color: #334155; padding: 4px 6px; }
+</style>
+</head>
+<body>
+<div id="meta"></div>
+<div id="row"></div>
+<script>
+  /* 검증용 임시 하네스: ?holiday=xxx&w=390 → 해당 폭 iframe 하나, w=both → 390 + 360 나란히 */
+  var p = new URLSearchParams(location.search);
+  var h = p.get('holiday');
+  var w = p.get('w') || '390';
+  var v = p.get('v') || String(Date.now());
+  var row = document.getElementById('row');
+  function add(width) {
+    var f = document.createElement('iframe');
+    f.setAttribute('scrolling', 'no');
+    f.width = String(width);
+    f.height = '844';
+    f.src = '/cgs-search-app/?v=' + encodeURIComponent(v) + (h ? '&holiday=' + encodeURIComponent(h) : '');
+    row.appendChild(f);
+  }
+  if (w === 'both') { add(390); add(360); } else { add(Number(w)); }
+  document.getElementById('meta').textContent = 'holiday=' + (h || '(auto)') + ' w=' + w;
+</script>
+</body>
+</html>
