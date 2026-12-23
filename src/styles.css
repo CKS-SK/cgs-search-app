@@ -2402,8 +2402,7 @@ mark {
   max-width: 320px;
 }
 
-.rnid-preview,
-.policy-preview {
+.rnid-preview {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -2411,8 +2410,7 @@ mark {
   margin-top: 4px;
 }
 
-.rnid-preview-chip,
-.policy-preview-chip {
+.rnid-preview-chip {
   padding: 4px 10px;
   border: 1px solid var(--ice-line);
   border-radius: 999px;
@@ -2435,8 +2433,7 @@ mark {
     color: #fde68a;
   }
 
-  .rnid-preview-chip,
-  .policy-preview-chip {
+  .rnid-preview-chip {
     color: #bfdbfe;
   }
 }

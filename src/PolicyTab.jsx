@@ -23,8 +23,6 @@ const CloseIcon = () => (
   </svg>
 )
 
-const PREVIEW_ITEMS = ['업무 정책 자료', '이용약관', '개인정보처리방침']
-
 export default function PolicyTab() {
   const [query, setQuery] = useState('')
   const inputRef = useRef(null)
@@ -83,13 +81,6 @@ export default function PolicyTab() {
           {keyword ? `“${keyword}”에 맞는 정책 자료가 없어요.` : '등록된 정책 자료가 아직 없어요.'}
         </p>
         <p className="small">정책 자료가 등록되면 이곳에서 바로 확인할 수 있습니다.</p>
-        <div className="policy-preview">
-          {PREVIEW_ITEMS.map((item) => (
-            <span key={item} className="policy-preview-chip">
-              {item}
-            </span>
-          ))}
-        </div>
         {keyword ? (
           <button type="button" className="btn btn-ghost" onClick={() => setQuery('')}>
             검색어 지우기
