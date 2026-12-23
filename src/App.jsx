@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured, ITEMS_TABLE } from './supabaseClient'
 import { isLockedItem, decryptLockedBody, LOCK_ERROR_MESSAGE, formatDate, readDemoItems } from './itemUtils'
-import { SearchIcon, RemoteIcon, BranchIcon, ContactIcon, RnidIcon, PolicyIcon, CloseIcon } from './icons'
+import { SearchIcon, RemoteIcon, BranchIcon, ContactIcon, RnidIcon, PolicyIcon, CloseIcon, GearIcon } from './icons'
 import InstallBanner from './InstallBanner'
 import { useBackLayer } from './backNav'
 
@@ -693,7 +693,7 @@ export default function App() {
           <img src={LOGO_SRC} alt="" className="brand-logo" />
           <div className="brand-text">
             <h1>ㅊㄱㅅ 자료검색</h1>
-            <p>자료·리모컨 코드·지점 주소·연락처를 바로 찾아요</p>
+            <p>검색 · 리모컨 · RNID · 정책 · 지점 · 연락처</p>
           </div>
           <button
             type="button"
@@ -703,7 +703,12 @@ export default function App() {
             title="관리자"
             aria-pressed={tab === 'admin'}
           >
-            <img src={LOGO_SRC} alt="" className="admin-entry-icon" />
+            <span className="admin-entry-label" aria-hidden="true">
+              관리자
+            </span>
+            <span className="admin-entry-circle" aria-hidden="true">
+              <GearIcon />
+            </span>
           </button>
         </div>
       </header>
