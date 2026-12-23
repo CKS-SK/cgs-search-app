@@ -1,0 +1,15 @@
+{
+  "updatedAt": "2026-12-23",
+  "policies": [
+    {
+      "id": "2026-12",
+      "title": "26년 12월",
+      "subtitle": "수도권 2정책 프로모션 통합 안내 (영업 Spot II + LAST SPURT)",
+      "date": "2026-12-23",
+      "image": "policies/2026-12.png",
+      "tags": ["26년 12월", "수도권 2정책", "영업 Spot II", "LAST SPURT", "중복 적용", "업셀", "다셋"],
+      "keywords": "초고속 IP CA 방송 IPTV POP QAM Cable90 Cable60 2030다이렉트 외국인요금제 힘내CEO 스텐다드 POP180 AIR4 인센티브 프로모션 12월",
+      "summary": "영업 Spot II(12/10~12/31) + LAST SPURT(12/22~12/31) 중복 적용 최대 초고속 2만원·방송 3만원 / 업셀·다셋(스텐다드 12.5만, POP180 11만, AIR 4 12만)"
+    }
+  ]
+}

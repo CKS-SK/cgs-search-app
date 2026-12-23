@@ -1,14 +1,74 @@
-import { useRef, useState } from 'react'
-import { PolicyIcon } from './icons'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import policiesData from './data/policies.json'
+import { PolicyIcon, CloseIcon } from './icons'
+import { useBackLayer } from './backNav'
 
 /**
- * 정책 탭 — 업무 정책 자료를 키워드로 찾아보는 화면.
+ * 정책 탭 — 월별 업무 정책 자료를 키워드로 찾아보는 화면.
  *
- * 아직 등록된 정책 자료가 없어서, 검색 전에는 등록된 자료가 없다는 안내를,
- * 검색 후에는 검색어에 맞는 자료가 없다는 안내를 보여 줍니다.
- * 자료가 준비되면 이 화면의 검색어로 바로 찾을 수 있게 연결하면 됩니다.
- * (뒤로가기는 App 의 useBackLayer(tab !== 'search') 가 검색 탭으로 되돌립니다.)
+ * 자료는 `src/data/policies.json` 에 월별 항목(id, title, subtitle, date, image,
+ * tags, keywords, summary)으로 계속 추가합니다. 이미지는 `public/policies/` 에 두고
+ * `image` 에 `policies/파일명` 처럼 적으면 Vite 의 BASE_URL 기준으로 불러옵니다.
+ *
+ * 카드나 이미지를 누르면 전체 화면으로 이미지를 크게 봅니다.
+ * 뒤로가기: 크게 보기 → 정책 탭 → 검색 탭 순서로 한 단계씩 닫힙니다.
+ * (정책 탭 → 검색 탭 전환은 App 의 useBackLayer(tab !== 'search') 가 맡습니다.)
  */
+
+const POLICIES = Array.isArray(policiesData?.policies) ? policiesData.policies : []
+
+/** public 폴더 기준 이미지 경로를 배포 경로(BASE_URL)에 맞춰 돌려줍니다. */
+function assetUrl(path) {
+  return `${import.meta.env.BASE_URL}${String(path || '').replace(/^\/+/, '')}`
+}
+
+/** 검색 비교용 정규화: 소문자 + 공백/문장부호 제거 ("Cable 60" = "cable60") */
+function normalize(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[\s,.·:;'"`()[\]{}!?~@#$%^&*+=|\\/<>_-]+/g, '')
+}
+
+/** 제목·부제·태그·요약·키워드를 한 문자열로 합쳐 검색합니다. */
+function policyHaystack(policy) {
+  return normalize(
+    [
+      policy.title,
+      policy.subtitle,
+      (policy.tags || []).join(' '),
+      policy.summary,
+      policy.keywords,
+    ].join(' ')
+  )
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** 검색어를 <mark> 로 감싸 돌려줍니다. (공백은 무시하고 찾습니다) */
+function highlight(text, tokens) {
+  const source = String(text || '')
+  const list = (tokens || []).filter(Boolean)
+  if (!list.length) return source
+  const pattern = [...list]
+    .sort((a, b) => b.length - a.length)
+    .map((token) => Array.from(token).map(escapeRegExp).join('\\s*'))
+    .join('|')
+  if (!pattern) return source
+  const splitter = new RegExp(`(${pattern})`, 'gi')
+  const tester = new RegExp(`^(?:${pattern})$`, 'i')
+  return source
+    .split(splitter)
+    .map((part, index) => (part && tester.test(part) ? <mark key={index}>{part}</mark> : part))
+}
+
+/** "2026-12-23" → "2026.12.23" */
+function formatPolicyDate(value) {
+  const text = String(value || '').trim()
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
+  return match ? `${match[1]}.${match[2]}.${match[3]}` : text
+}
 
 const SearchIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -17,16 +77,41 @@ const SearchIcon = () => (
   </svg>
 )
 
-const CloseIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M6 6l12 12M18 6 6 18" />
-  </svg>
-)
-
 export default function PolicyTab() {
   const [query, setQuery] = useState('')
+  const [viewer, setViewer] = useState(null)
   const inputRef = useRef(null)
   const keyword = query.trim()
+
+  // 뒤로가기: 크게 보기가 열려 있으면 먼저 닫습니다.
+  useBackLayer(Boolean(viewer), () => setViewer(null))
+
+  useEffect(() => {
+    if (!viewer) return undefined
+    const onKey = (event) => {
+      if (event.key === 'Escape') setViewer(null)
+    }
+    window.addEventListener('keydown', onKey)
+    document.body.classList.add('no-scroll')
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.classList.remove('no-scroll')
+    }
+  }, [viewer])
+
+  const tokens = useMemo(() => {
+    const trimmed = query.trim()
+    return trimmed ? trimmed.split(/\s+/).slice(0, 8) : []
+  }, [query])
+
+  const result = useMemo(() => {
+    const normalized = tokens.map(normalize).filter(Boolean)
+    if (!normalized.length) return POLICIES
+    return POLICIES.filter((policy) => {
+      const haystack = policyHaystack(policy)
+      return normalized.every((token) => haystack.includes(token))
+    })
+  }, [tokens])
 
   return (
     <section className="pane">
@@ -35,7 +120,7 @@ export default function PolicyTab() {
           <span className="policy-guide-tag">정책</span>
           <strong>정책 안내</strong>
         </div>
-        <p className="policy-guide-foot">정책 자료를 한곳에서 바로 확인하는 메뉴예요.</p>
+        <p className="policy-guide-foot">월별 정책 자료를 한곳에서 바로 확인하는 메뉴예요.</p>
       </div>
 
       <form
@@ -54,7 +139,7 @@ export default function PolicyTab() {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="키워드로 정책 자료 검색 (예: 요금, 설치)"
+          placeholder="키워드로 정책 자료 검색 (예: 12월, 스텐다드)"
           aria-label="정책 검색"
           enterKeyHint="search"
           autoComplete="off"
@@ -69,24 +154,107 @@ export default function PolicyTab() {
 
       <div className="result-head">
         <span>
-          정책 자료 0건{keyword ? <em> · “{keyword}”</em> : null}
+          정책 자료 {result.length}건{keyword ? <em> · “{keyword}”</em> : null}
         </span>
       </div>
 
-      <div className="policy-empty">
-        <div className="policy-empty-icon">
-          <PolicyIcon />
+      {result.length ? (
+        <div className="policy-list">
+          {result.map((policy) => (
+            <article
+              key={policy.id}
+              className="policy-card"
+              onClick={() => policy.image && setViewer(policy)}
+            >
+              <div className="policy-card-head">
+                <div className="policy-card-titles">
+                  <h3 className="policy-card-title">{highlight(policy.title, tokens)}</h3>
+                  {policy.subtitle ? (
+                    <p className="policy-card-subtitle">{highlight(policy.subtitle, tokens)}</p>
+                  ) : null}
+                </div>
+                {policy.date ? (
+                  <span className="policy-card-date">{formatPolicyDate(policy.date)}</span>
+                ) : null}
+              </div>
+
+              {policy.image ? (
+                <button
+                  type="button"
+                  className="policy-thumb"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    setViewer(policy)
+                  }}
+                  aria-label={`${policy.title} 정책 이미지 크게 보기`}
+                >
+                  <img src={assetUrl(policy.image)} alt={`${policy.title} 정책 이미지`} loading="lazy" />
+                  <span className="policy-thumb-hint">눌러서 크게 보기</span>
+                </button>
+              ) : null}
+
+              {policy.summary ? (
+                <p className="policy-summary">{highlight(policy.summary, tokens)}</p>
+              ) : null}
+
+              {(policy.tags || []).length ? (
+                <div className="tag-row">
+                  {(policy.tags || []).map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      className="tag"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setQuery(tag)
+                      }}
+                    >
+                      #{highlight(tag, tokens)}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </article>
+          ))}
         </div>
-        <p className="policy-empty-title">
-          {keyword ? `“${keyword}”에 맞는 정책 자료가 없어요.` : '등록된 정책 자료가 아직 없어요.'}
-        </p>
-        <p className="small">정책 자료가 등록되면 이곳에서 바로 확인할 수 있습니다.</p>
-        {keyword ? (
-          <button type="button" className="btn btn-ghost" onClick={() => setQuery('')}>
-            검색어 지우기
+      ) : (
+        <div className="policy-empty">
+          <div className="policy-empty-icon">
+            <PolicyIcon />
+          </div>
+          <p className="policy-empty-title">
+            {keyword ? `“${keyword}”에 맞는 정책 자료가 없어요.` : '등록된 정책 자료가 아직 없어요.'}
+          </p>
+          <p className="small">
+            {keyword ? '다른 키워드로 다시 검색해 보세요.' : '정책 자료가 등록되면 이곳에서 바로 확인할 수 있습니다.'}
+          </p>
+          {keyword ? (
+            <button type="button" className="btn btn-ghost" onClick={() => setQuery('')}>
+              검색어 지우기
+            </button>
+          ) : null}
+        </div>
+      )}
+
+      {viewer ? (
+        <div
+          className="viewer policy-viewer"
+          onClick={() => setViewer(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${viewer.title} 정책 이미지 크게 보기`}
+        >
+          <button type="button" className="viewer-close" onClick={() => setViewer(null)} aria-label="닫기">
+            <CloseIcon />
           </button>
-        ) : null}
-      </div>
+          <img
+            src={assetUrl(viewer.image)}
+            alt={`${viewer.title} 정책 이미지 크게 보기`}
+            onClick={(event) => event.stopPropagation()}
+          />
+          <span className="viewer-hint">화면을 누르면 닫혀요</span>
+        </div>
+      ) : null}
     </section>
   )
 }
