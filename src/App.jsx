@@ -4,6 +4,7 @@ import { isLockedItem, decryptLockedBody, LOCK_ERROR_MESSAGE, formatDate, readDe
 import { SearchIcon, RemoteIcon, BranchIcon, ContactIcon, RnidIcon, PolicyIcon, CloseIcon, GearIcon } from './icons'
 import InstallBanner from './InstallBanner'
 import { useBackLayer } from './backNav'
+import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 
 const RemoteTab = lazy(() => import('./RemoteTab'))
 const BranchTab = lazy(() => import('./BranchTab'))
@@ -386,16 +387,17 @@ function SearchTab({ items, loading, loadError, onRetry }) {
       )
     }
     if (!tokens.length) return { list: base, loose: false }
-    const normalized = tokens.map(normalize).filter(Boolean)
+    const normalized = tokens.map(normalizeKoreanSearch).filter(Boolean)
     if (!normalized.length) return { list: base, loose: false }
+    // 제목·태그·본문(초성 "ㄹㅁㅋ"·혼합 "인증ㅊㄱ" 포함)은 matchesKoreanToken 이 맞춰 봅니다.
     const strict = base.filter((item) => {
       const haystack = itemHaystack(item)
-      return normalized.every((token) => haystack.includes(token))
+      return normalized.every((token) => matchesKoreanToken(haystack, token))
     })
     if (strict.length || normalized.length < 2) return { list: strict, loose: false }
     const relaxed = base.filter((item) => {
       const haystack = itemHaystack(item)
-      return normalized.some((token) => haystack.includes(token))
+      return normalized.some((token) => matchesKoreanToken(haystack, token))
     })
     return { list: relaxed, loose: true }
   }, [items, tokens, activeTag])

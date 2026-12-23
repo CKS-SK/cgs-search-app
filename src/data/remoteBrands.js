@@ -1,4 +1,5 @@
 import RAW from './remotePairingCodes.json'
+import { matchesKoreanPrefix, matchesKoreanToken } from '../koreanSearch'
 
 /**
  * Btv 리모컨 동조 코드 데이터 (315개 제조사)
@@ -86,16 +87,17 @@ function tokensOf(query) {
 /**
  * 검색어(여러 단어)를 모두 만족하는 제조사를 남깁니다.
  * 1차: 낱말 접두어 일치(정확한 검색) → 결과가 없으면 2차: 글자 포함(느슨한 검색)
+ * 초성(ㅅㅅ → 삼성)과 혼합(삼ㅅ → 삼성) 검색어도 같은 방식으로 맞춥니다.
  */
 export function searchRemoteBrands(brands, query) {
   const tokens = tokensOf(query)
   if (!tokens.length) return { list: brands, loose: false }
 
   const strict = brands.filter((brand) =>
-    tokens.every((token) => brand.words.some((word) => word.startsWith(token)))
+    tokens.every((token) => brand.words.some((word) => matchesKoreanPrefix(word, token)))
   )
   if (strict.length) return { list: strict, loose: false }
 
-  const loose = brands.filter((brand) => tokens.every((token) => brand.textKey.includes(token)))
+  const loose = brands.filter((brand) => tokens.every((token) => matchesKoreanToken(brand.textKey, token)))
   return { list: loose, loose: loose.length > 0 }
 }

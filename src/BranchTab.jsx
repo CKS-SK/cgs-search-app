@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import BRANCH_DATA from './data/branches.json'
 import { useBackLayer } from './backNav'
+import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 
 /**
  * 홈앤서비스(SK브로드밴드) 전국 지점 안내 (지점 74곳 + 본사 1곳)
@@ -263,11 +264,11 @@ export default function BranchTab({ showToast }) {
 
   const result = useMemo(() => {
     const base = sido === SIDO_ALL ? BRANCHES : BRANCHES.filter((branch) => branch.sidos.includes(sido))
-    const normalized = tokens.map(normalizeKey).filter(Boolean)
+    const normalized = tokens.map(normalizeKoreanSearch).filter(Boolean)
     if (!normalized.length) return { list: base, loose: false }
-    const strict = base.filter((branch) => normalized.every((token) => branch.haystack.includes(token)))
+    const strict = base.filter((branch) => normalized.every((token) => matchesKoreanToken(branch.haystack, token)))
     if (strict.length || normalized.length < 2) return { list: strict, loose: false }
-    const relaxed = base.filter((branch) => normalized.some((token) => branch.haystack.includes(token)))
+    const relaxed = base.filter((branch) => normalized.some((token) => matchesKoreanToken(branch.haystack, token)))
     return { list: relaxed, loose: true }
   }, [tokens, sido])
 

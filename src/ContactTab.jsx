@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import CONTACT_DATA from './data/contacts.json'
+import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 
 /**
  * 현장 주요 연락처 안내
@@ -189,13 +190,13 @@ export default function ContactTab({ showToast }) {
   }, [query])
 
   const result = useMemo(() => {
-    const normalized = tokens.map(normalizeKey).filter(Boolean)
+    const normalized = tokens.map(normalizeKoreanSearch).filter(Boolean)
     if (!normalized.length) {
       return { groups: GROUPS, count: CONTACT_TOTAL, loose: false }
     }
     const strict = GROUPS.map((group) => ({
       ...group,
-      contacts: group.contacts.filter((contact) => normalized.every((token) => contact.haystack.includes(token)))
+      contacts: group.contacts.filter((contact) => normalized.every((token) => matchesKoreanToken(contact.haystack, token)))
     })).filter((group) => group.contacts.length)
     const strictCount = strict.reduce((sum, group) => sum + group.contacts.length, 0)
     if (strictCount || normalized.length < 2) {
@@ -203,7 +204,7 @@ export default function ContactTab({ showToast }) {
     }
     const relaxed = GROUPS.map((group) => ({
       ...group,
-      contacts: group.contacts.filter((contact) => normalized.some((token) => contact.haystack.includes(token)))
+      contacts: group.contacts.filter((contact) => normalized.some((token) => matchesKoreanToken(contact.haystack, token)))
     })).filter((group) => group.contacts.length)
     const relaxedCount = relaxed.reduce((sum, group) => sum + group.contacts.length, 0)
     return { groups: relaxed, count: relaxedCount, loose: true }

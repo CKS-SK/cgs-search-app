@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import policiesData from './data/policies.json'
 import { PolicyIcon, CloseIcon } from './icons'
 import { useBackLayer } from './backNav'
+import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 
 /**
  * 정책 탭 — 월별 업무 정책 자료를 키워드로 찾아보는 화면.
@@ -105,11 +106,11 @@ export default function PolicyTab() {
   }, [query])
 
   const result = useMemo(() => {
-    const normalized = tokens.map(normalize).filter(Boolean)
+    const normalized = tokens.map(normalizeKoreanSearch).filter(Boolean)
     if (!normalized.length) return POLICIES
     return POLICIES.filter((policy) => {
       const haystack = policyHaystack(policy)
-      return normalized.every((token) => haystack.includes(token))
+      return normalized.every((token) => matchesKoreanToken(haystack, token))
     })
   }, [tokens])
 
