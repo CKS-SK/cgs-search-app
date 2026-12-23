@@ -5,6 +5,8 @@ import { SearchIcon, RemoteIcon, BranchIcon, ContactIcon, RnidIcon, PolicyIcon, 
 import InstallBanner from './InstallBanner'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
+import { HOLIDAYS, getActiveHolidayId } from './holidays'
+import { getHolidayBackdropSvg, getHolidayIconSvg, SANTA_HAT } from './holidayArtSvg'
 
 const RemoteTab = lazy(() => import('./RemoteTab'))
 const BranchTab = lazy(() => import('./BranchTab'))
@@ -531,7 +533,7 @@ function formatClock(date) {
 }
 
 /** 상단 헤더 아래 한 줄로 표시하는 실시간 날짜·시간 (기기 로컬 시간, 1초마다 갱신) */
-function HeaderClock() {
+function HeaderClock({ holiday }) {
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
@@ -544,8 +546,34 @@ function HeaderClock() {
     <div className="header-clock" role="timer" aria-label="현재 날짜와 시간">
       <span className="header-clock-date">{date}</span>
       <span className="header-clock-time">{time}</span>
+      {holiday ? <span className="header-clock-greeting">· {holiday.greeting}</span> : null}
     </div>
   )
+}
+
+/** 기념일 테마 — 지금 시각(기기 로컬 시간) 기준으로 정해지고, 날짜가 바뀌면 자동으로 따라 바뀝니다. */
+function useHolidayTheme() {
+  const [holidayId, setHolidayId] = useState(() => getActiveHolidayId(new Date()))
+
+  useEffect(() => {
+    const sync = () =>
+      setHolidayId((prev) => {
+        const next = getActiveHolidayId(new Date())
+        return next === prev ? prev : next
+      })
+    // 자정을 넘겨 날짜가 바뀌거나, 폰 화면을 다시 켰을 때도 바로 맞춥니다.
+    const timer = setInterval(sync, 30000)
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') sync()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [])
+
+  return holidayId && HOLIDAYS[holidayId] ? HOLIDAYS[holidayId] : null
 }
 
 /* ----------------------------------------------------------------- App */
@@ -561,6 +589,7 @@ export default function App() {
   const [toast, setToast] = useState(null)
   const [bannerHidden, setBannerHidden] = useState(false)
   const toastTimer = useRef(null)
+  const holiday = useHolidayTheme()
 
   // 뒤로가기: 검색 탭이 아닌 탭(리모컨 코드·RNID·지점 안내·연락처·정책·관리자)에서 누르면 검색 탭으로 돌아갑니다.
   useBackLayer(tab !== 'search', () => setTab('search'))
@@ -721,13 +750,39 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="app-header">
+      <header
+        className={`app-header${holiday ? ` is-holiday theme-${holiday.id}` : ''}`}
+        data-holiday={holiday ? holiday.id : 'none'}
+      >
+        {holiday ? (
+          <div
+            className="holiday-backdrop"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: getHolidayBackdropSvg(holiday.id) }}
+          />
+        ) : null}
         <div className="brand">
-          <img src={LOGO_SRC} alt="" className="brand-logo" />
+          <div className="brand-logo-wrap">
+            <img src={LOGO_SRC} alt="" className="brand-logo" />
+            {holiday?.id === 'christmas' ? (
+              <span
+                className="holiday-santa"
+                aria-hidden="true"
+                dangerouslySetInnerHTML={{ __html: SANTA_HAT }}
+              />
+            ) : null}
+          </div>
           <div className="brand-text">
             <h1>ㅊㄱㅅ 자료검색</h1>
             <p>검색 · 리모컨 · RNID · 정책 · 지점 · 연락처</p>
           </div>
+          {holiday ? (
+            <div
+              className="holiday-art"
+              aria-hidden="true"
+              dangerouslySetInnerHTML={{ __html: getHolidayIconSvg(holiday.id) }}
+            />
+          ) : null}
           <button
             type="button"
             className={tab === 'admin' ? 'admin-entry active' : 'admin-entry'}
@@ -744,7 +799,7 @@ export default function App() {
             </span>
           </button>
         </div>
-        <HeaderClock />
+        <HeaderClock holiday={holiday} />
       </header>
 
       <InstallBanner onInstalled={handleAppInstalled} />

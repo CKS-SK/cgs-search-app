@@ -338,6 +338,427 @@ mark {
   }
 }
 
+/* ===================================================================
+   기념일 자동 테마 (13종) — 헤더 배경·장식·아이콘·시계 바 인사 문구
+   평소(비기념일)에는 기존 1안 깔끔 네이비를 그대로 씁니다.
+   =================================================================== */
+
+.brand-logo-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+/* 배경 패턴·장식 레이어 (텍스트 뒤, z-index 0) */
+.holiday-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.holiday-backdrop svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 헤더 오른쪽(부제와 관리자 버튼 사이) 기념일 아이콘 */
+.holiday-art {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.32));
+  pointer-events: none;
+}
+
+.holiday-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.holiday-art svg.ha-flag {
+  height: auto;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 1.5px;
+}
+
+/* 크리스마스 — ㅊㄱㅅ 로고 왼쪽 위 모서리에 얹은 산타모자 */
+.holiday-santa {
+  position: absolute;
+  top: -11px;
+  left: -8px;
+  width: 38px;
+  height: 32px;
+  transform: rotate(-12deg);
+  transform-origin: 60% 80%;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+}
+
+.holiday-santa svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* 시계 바 — 테마별 색과 인사 문구 */
+.app-header.is-holiday .header-clock {
+  font-size: 11.5px;
+  gap: 5px;
+  border-top-color: var(--clock-line, rgba(255, 255, 255, 0.22));
+  background: var(--clock-bg, rgba(0, 0, 0, 0.2));
+  color: var(--clock-date, #E4EEFF);
+}
+
+.app-header.is-holiday .header-clock-date {
+  flex: 0 0 auto;
+  color: var(--clock-date, #E4EEFF);
+}
+
+.app-header.is-holiday .header-clock-time {
+  flex: 0 0 auto;
+  color: var(--clock-time, #FFFFFF);
+}
+
+.app-header.is-holiday .header-clock-greeting {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--clock-greet, #FFE9A8);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.app-header.is-holiday .brand p {
+  color: var(--sub-color, #E7F0FF);
+}
+
+.app-header.is-holiday .admin-entry {
+  color: var(--admin-color, #DCE8F8);
+}
+
+.app-header.is-holiday .admin-entry-circle {
+  border-color: var(--admin-ring, rgba(220, 232, 248, 0.72));
+}
+
+.app-header.is-holiday .admin-entry.active {
+  color: #FFFFFF;
+}
+
+/* ---------------------------------------------------- 13개 테마 색 */
+
+/* 1. 설날 — 딥 버건디·크림슨 + 금박 */
+.app-header.theme-seollal {
+  background: linear-gradient(120deg, #4A0B14 0%, #7A1420 52%, #3B0810 100%);
+  --sub-color: #F6DDB0;
+  --admin-color: #F6DDA8;
+  --admin-ring: rgba(246, 201, 90, 0.78);
+  --clock-bg: #2A060C;
+  --clock-line: rgba(246, 201, 90, 0.62);
+  --clock-date: #F3D9A8;
+  --clock-greet: #FFD978;
+}
+
+/* 2. 발렌타인데이 — 딥 로즈·버건디 */
+.app-header.theme-valentine {
+  background: linear-gradient(120deg, #4B0A22 0%, #8A123A 52%, #3E0A1C 100%);
+  --sub-color: #FFD3E0;
+  --admin-color: #FFD3E0;
+  --admin-ring: rgba(255, 179, 206, 0.72);
+  --clock-bg: #2B0612;
+  --clock-line: rgba(255, 143, 184, 0.55);
+  --clock-date: #F5CFDD;
+  --clock-greet: #FFB3CE;
+}
+
+/* 3. 삼일절 — 차분한 태극 네이비 */
+.app-header.theme-samil {
+  background: linear-gradient(120deg, #0B1E3A 0%, #14335F 52%, #0A1A33 100%);
+  --sub-color: #CFE0FA;
+  --clock-bg: #08152B;
+  --clock-date: #CFE0FF;
+  --clock-greet: #FFFFFF;
+}
+
+/* 4. 화이트데이 — 라벤더 블루 */
+.app-header.theme-whiteday {
+  background: linear-gradient(120deg, #4B53A8 0%, #7B84D9 52%, #3E4691 100%);
+  --sub-color: #EAE9FF;
+  --clock-bg: #262B63;
+  --clock-line: rgba(200, 208, 255, 0.5);
+  --clock-date: #D9DBFF;
+  --clock-greet: #FFE3F1;
+}
+
+/* 5. 근로자의 날 — 딥 틸·포레스트 블루 */
+.app-header.theme-worker {
+  background: linear-gradient(120deg, #0A3D3E 0%, #0F5553 52%, #08302F 100%);
+  --sub-color: #BDEBE2;
+  --admin-color: #C9F1E8;
+  --admin-ring: rgba(127, 227, 212, 0.7);
+  --clock-bg: #05292A;
+  --clock-line: rgba(127, 227, 212, 0.45);
+  --clock-date: #BDEBE2;
+  --clock-greet: #9FF0DC;
+}
+
+/* 6. 어린이날 — 밝은 스카이블루 */
+.app-header.theme-child {
+  background: linear-gradient(120deg, #1170C8 0%, #2F92E8 52%, #0F5FB6 100%);
+  --sub-color: #F0F8FF;
+  --clock-bg: #0B4C93;
+  --clock-line: rgba(255, 255, 255, 0.35);
+  --clock-date: #E8F4FF;
+  --clock-greet: #FFE066;
+}
+
+/* 7. 현충일 — 엄숙한 다크 그레이·블랙 네이비 */
+.app-header.theme-hyunchung {
+  background: linear-gradient(120deg, #1B1F24 0%, #2E333A 52%, #14181D 100%);
+  --sub-color: #C9CED4;
+  --admin-color: #D5DAE0;
+  --admin-ring: rgba(203, 213, 225, 0.6);
+  --clock-bg: #0D1014;
+  --clock-line: rgba(255, 255, 255, 0.18);
+  --clock-date: #C9CED4;
+  --clock-greet: #E5E7EB;
+}
+
+/* 8. 광복절 — 선명한 코발트 네이비 */
+.app-header.theme-gwangbok {
+  background: linear-gradient(120deg, #0B2A6B 0%, #1A4FB5 52%, #0B2461 100%);
+  --sub-color: #CFE0FA;
+  --clock-bg: #071B45;
+  --clock-date: #D6E6FF;
+  --clock-greet: #FFE066;
+}
+
+/* 삼일절·광복절 — 시계 바 구분선 좌측 레드 / 우측 블루 반반 포인트 */
+.app-header.theme-samil .header-clock,
+.app-header.theme-gwangbok .header-clock {
+  border-top: 0;
+}
+
+.app-header.theme-samil .header-clock::before,
+.app-header.theme-gwangbok .header-clock::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #EF4444 0%, #EF4444 50%, #3B82F6 50%, #3B82F6 100%);
+}
+
+/* 9. 추석 — 밤하늘 딥 인디고 */
+.app-header.theme-chuseok {
+  background: linear-gradient(120deg, #14143F 0%, #232368 52%, #0E0E30 100%);
+  --sub-color: #D9D6F2;
+  --admin-color: #E3E0F8;
+  --admin-ring: rgba(255, 233, 168, 0.62);
+  --clock-bg: #0A0A25;
+  --clock-line: rgba(255, 233, 168, 0.45);
+  --clock-date: #E9E4C8;
+  --clock-greet: #FFE9A8;
+}
+
+/* 10. 한글날 — 단아한 청자·쪽빛 네이비 */
+.app-header.theme-hangul {
+  background: linear-gradient(120deg, #0D2F45 0%, #1B5270 52%, #0A2335 100%);
+  --sub-color: #CDEBF8;
+  --clock-bg: #062033;
+  --clock-line: rgba(191, 230, 255, 0.4);
+  --clock-date: #CDE7FA;
+  --clock-greet: #BFE6FF;
+}
+
+/* 11. 할로윈 — 미드나잇 퍼플 */
+.app-header.theme-halloween {
+  background: linear-gradient(120deg, #1B0B3A 0%, #3A1767 52%, #120726 100%);
+  --sub-color: #E3D3F5;
+  --admin-color: #EBDDFA;
+  --admin-ring: rgba(255, 167, 38, 0.7);
+  --clock-bg: #0B0518;
+  --clock-line: rgba(255, 167, 38, 0.55);
+  --clock-date: #E6D9F5;
+  --clock-greet: #FFB347;
+}
+
+/* 12. 빼빼로데이 — 따뜻한 초코 브라운 */
+.app-header.theme-pepero {
+  background: linear-gradient(120deg, #3E1E10 0%, #6B3A1E 52%, #2E150B 100%);
+  --sub-color: #F0DCC4;
+  --admin-color: #F3E2CC;
+  --admin-ring: rgba(243, 196, 83, 0.72);
+  --clock-bg: #22100A;
+  --clock-line: rgba(255, 226, 184, 0.5);
+  --clock-date: #F0DCC4;
+  --clock-greet: #FFE2B8;
+}
+
+/* 13. 크리스마스 — 딥 크림슨 레드 + 포레스트 그린·골드 시계 바 */
+.app-header.theme-christmas {
+  background: linear-gradient(120deg, #7A0E14 0%, #A8161E 52%, #6B0B12 100%);
+  --sub-color: #FFE3D8;
+  --admin-color: #FFE9C8;
+  --admin-ring: rgba(234, 179, 8, 0.82);
+  --clock-bg: #14532D;
+  --clock-line: #EAB308;
+  --clock-date: #DCEFE1;
+  --clock-greet: #FFE08A;
+}
+
+.app-header.theme-christmas .header-clock {
+  border-top-width: 2px;
+}
+
+/* ------------------------------------------- 좁은 화면(360·390·420px) 대응
+   기념일 아이콘 자리를 내주려고 로고·간격·부제를 살짝 조여
+   텍스트·아이콘·관리자 버튼이 겹치거나 줄바꿈 없이 한 줄에 들어갑니다. */
+@media (max-width: 520px) {
+  .app-header.is-holiday {
+    --header-pad-x: 16px;
+  }
+
+  .app-header.is-holiday .brand {
+    gap: 8px;
+  }
+
+  .app-header.is-holiday .brand-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+  }
+
+  .app-header.is-holiday .brand h1 {
+    font-size: 18px;
+  }
+
+  .app-header.is-holiday .brand p {
+    font-size: 10.5px;
+    letter-spacing: -0.04em;
+  }
+
+  .app-header.is-holiday .holiday-art {
+    width: 46px;
+    height: 46px;
+  }
+
+  .app-header.is-holiday .holiday-santa {
+    width: 34px;
+    height: 29px;
+    top: -10px;
+    left: -7px;
+  }
+
+  .app-header.is-holiday .admin-entry {
+    gap: 5px;
+  }
+
+  .app-header.is-holiday .admin-entry-label {
+    font-size: 11px;
+  }
+
+  .app-header.is-holiday .admin-entry-circle {
+    width: 34px;
+    height: 34px;
+  }
+
+  .app-header.is-holiday .admin-entry-circle svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .app-header.is-holiday .header-clock {
+    font-size: 11.5px;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 420px) {
+  .app-header.is-holiday .brand p {
+    font-size: 10px;
+    letter-spacing: -0.04em;
+  }
+
+  .app-header.is-holiday .holiday-art {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-header.is-holiday {
+    --header-pad-x: 14px;
+  }
+
+  .app-header.is-holiday .brand {
+    gap: 6px;
+  }
+
+  .app-header.is-holiday .brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+
+  .app-header.is-holiday .brand h1 {
+    font-size: 17px;
+  }
+
+  .app-header.is-holiday .brand p {
+    font-size: 9.5px;
+    letter-spacing: -0.04em;
+  }
+
+  .app-header.is-holiday .holiday-art {
+    width: 38px;
+    height: 38px;
+  }
+
+  .app-header.is-holiday .holiday-santa {
+    width: 30px;
+    height: 26px;
+    top: -9px;
+    left: -6px;
+  }
+
+  .app-header.is-holiday .admin-entry {
+    gap: 4px;
+  }
+
+  .app-header.is-holiday .admin-entry-label {
+    font-size: 10px;
+  }
+
+  .app-header.is-holiday .admin-entry-circle {
+    width: 32px;
+    height: 32px;
+  }
+
+  .app-header.is-holiday .admin-entry-circle svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .app-header.is-holiday .header-clock {
+    font-size: 11px;
+    gap: 4px;
+  }
+}
+
 .app-main {
   flex: 1;
   padding: 16px 16px calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 26px);
