@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-20",
+  "updatedAt": "2026-12-24",
   "groups": [
     {
       "id": "field-support",
@@ -23,6 +23,19 @@
           "id": "suwon-ops-tel",
           "role": "전화",
           "tel": "031-8061-8367",
+          "desc": ""
+        }
+      ]
+    },
+    {
+      "id": "situation-room",
+      "name": "상황실",
+      "tag": "상황",
+      "contacts": [
+        {
+          "id": "situation-room-tel",
+          "role": "전화",
+          "tel": "031-891-1313",
           "desc": ""
         }
       ]
