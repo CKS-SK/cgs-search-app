@@ -320,7 +320,7 @@ export default function RnidTab({ showToast }) {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="아파트·초성·RN ID 검색 (예: 휴먼시아, ㅎㅁㅅ, IHG20110)"
+          placeholder="아파트·초성·RN ID 검색"
           aria-label="아파트·RN ID 검색"
           enterKeyHint="search"
           autoComplete="off"
