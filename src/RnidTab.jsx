@@ -5,35 +5,72 @@ import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 
 /**
- * RNID 탭 — 아파트 이름(또는 초성)으로 아파트별 RNID 표를 찾아보는 화면.
+ * RNID 탭 — 아파트별 RN ID 코드를 리모컨 코드 탭처럼 텍스트 카드 + 원터치 복사로 보여 줍니다.
  *
- * 자료는 `src/data/rnid.json` 의 항목(id, name, group, aliases, images)으로 관리하고,
- * 이미지는 `public/rnid/` 에 둡니다. (이미지 경로는 BASE_URL 기준)
+ * 자료는 `src/data/rnid.json` 의 항목(id, name, group, aliases, oltTids, note, entries)으로 관리합니다.
+ * 각 entry 는 { rnid, type?, location?, cell?, note?, oltTid?, oltPort? }.
  *
  * - 검색은 koreanSearch.js 의 matchesKoreanToken 으로 일반·부분·초성·혼합 검색을 지원합니다.
- *   (예: "휴먼시아", "호매실 7", "ㅎㅁㅅ", "ㅇㅇㅍㅋ", "ㅎㅁㅅ22")
- * - 카드를 누르면 전체 화면 보기(크게 보기)로 RNID 표를 원본 크기로 띄웁니다.
- *   여러 장인 아파트는 이전/다음 버튼으로 넘겨 봅니다.
- * - 뒤로가기: 크게 보기 → RNID 탭 → 검색 탭 순서로 한 단계씩 닫힙니다.
- *   (RNID 탭 → 검색 탭 전환은 App 의 useBackLayer(tab !== 'search') 가 맡습니다.)
+ *   아파트 이름·지역·별칭·OLT TID 뿐 아니라 RN ID 코드, 설치위치·동, 셀/포트까지 한 번에 찾습니다.
+ *   (예: "휴먼시아", "호매실 7", "ㅎㅁㅅ", "ㅇㅇㅍㅋ", "ㅎㅁㅅ22", "IHG20110", "101동", "권선")
+ * - RN ID 코드(또는 OLT TID)를 누르면 클립보드에 복사하고 토스트로 알려 줍니다.
+ * - RN ID 가 많으면 12개까지 보이고 "+N개 더" 로 펼칩니다. 뒤로가기로 먼저 접힙니다.
  */
 
+const PAGE_SIZE = 40
+const COLLAPSED_ENTRIES = 12
+
 const RNID_ITEMS = Array.isArray(rnidData?.items) ? rnidData.items : []
-const TOTAL_IMAGES = RNID_ITEMS.reduce((sum, item) => sum + (item.images?.length || 0), 0)
 const UPDATED_AT = String(rnidData?.updatedAt || '').replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1.$2.$3')
 
 /** 자주 찾는 키워드 칩 (실제 자료 분포 + 초성 예시) */
 const KEYWORD_CHIPS = ['휴먼시아', '아이파크', '푸르지오', '호매실', '정자', '세류', 'ㅎㅁㅅ', 'ㅇㅇㅍㅋ']
 
-/** public 폴더 기준 이미지 경로를 배포 경로(BASE_URL)에 맞춰 돌려줍니다. */
-function assetUrl(path) {
-  return `${import.meta.env.BASE_URL}${String(path || '').replace(/^\/+/, '')}`
+/** 지역(동) 필터 — 단지가 많은 순, 같으면 가나다순 */
+const GROUP_COUNTS = new Map()
+RNID_ITEMS.forEach((item) => {
+  GROUP_COUNTS.set(item.group, (GROUP_COUNTS.get(item.group) || 0) + 1)
+})
+const GROUPS = [
+  '전체',
+  ...Array.from(GROUP_COUNTS.keys()).sort(
+    (a, b) => GROUP_COUNTS.get(b) - GROUP_COUNTS.get(a) || String(a).localeCompare(String(b), 'ko')
+  )
+]
+
+/** 검색 비교용 항목별 문자열 (정규화 전 원문) */
+function cardHaystack(item) {
+  return [item.name, item.group, (item.aliases || []).join(' '), (item.oltTids || []).join(' '), item.note || '']
+    .filter(Boolean)
+    .join(' ')
 }
 
-/** 검색 비교용 대상 문자열: 이름 + 지역 + 다른 이름(별칭) */
-function itemHaystack(item) {
-  return normalizeKoreanSearch([item.name, item.group, (item.aliases || []).join(' ')].join(' '))
+function entryHaystack(entry) {
+  return [
+    entry.rnid,
+    entry.type ? `${entry.type}RN` : '',
+    entry.location || '',
+    entry.cell || '',
+    entry.note || '',
+    entry.oltTid || '',
+    entry.oltPort || ''
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
+
+/** 준비: 정규화 문자열을 미리 계산해 둡니다. */
+const PREPARED = RNID_ITEMS.map((item) => {
+  const entries = Array.isArray(item.entries) ? item.entries : []
+  return {
+    ...item,
+    entries,
+    _card: normalizeKoreanSearch(cardHaystack(item)),
+    _entries: entries.map((entry) => normalizeKoreanSearch(entryHaystack(entry)))
+  }
+})
+
+const TOTAL_ENTRIES = PREPARED.reduce((sum, item) => sum + item.entries.length, 0)
 
 function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -42,7 +79,7 @@ function escapeRegExp(text) {
 /** 검색어를 <mark> 로 감싸 돌려줍니다. (공백은 무시하고 찾습니다) */
 function highlight(text, tokens) {
   const source = String(text || '')
-  const list = (tokens || []).filter(Boolean)
+  const list = (tokens || []).filter((token) => token && !/^[ㄱ-ㅎ]+$/.test(token))
   if (!list.length) return source
   const pattern = [...list]
     .sort((a, b) => b.length - a.length)
@@ -56,6 +93,8 @@ function highlight(text, tokens) {
     .map((part, index) => (part && tester.test(part) ? <mark key={index}>{part}</mark> : part))
 }
 
+/* ------------------------------------------------------------- 아이콘 */
+
 const SearchIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="11" cy="11" r="7" />
@@ -63,90 +102,205 @@ const SearchIcon = () => (
   </svg>
 )
 
-export default function RnidTab() {
-  const [query, setQuery] = useState('')
-  // viewer = { itemId, index } | null
-  const [viewer, setViewer] = useState(null)
-  const inputRef = useRef(null)
-  const stageRef = useRef(null)
-  const keyword = query.trim()
+/* -------------------------------------------------------------- 복사 */
 
-  // 뒤로가기: 크게 보기가 열려 있으면 먼저 닫습니다.
-  useBackLayer(Boolean(viewer), () => setViewer(null))
-
-  const viewerItem = useMemo(
-    () => (viewer ? RNID_ITEMS.find((item) => item.id === viewer.itemId) || null : null),
-    [viewer]
-  )
-  const viewerImages = viewerItem?.images || []
-  const viewerIndex = viewer ? Math.min(Math.max(viewer.index, 0), Math.max(viewerImages.length - 1, 0)) : 0
-
-  const goViewer = (nextIndex) => {
-    setViewer((prev) => {
-      if (!prev) return prev
-      const item = RNID_ITEMS.find((entry) => entry.id === prev.itemId)
-      const total = item?.images?.length || 0
-      if (nextIndex < 0 || nextIndex >= total) return prev
-      return { ...prev, index: nextIndex }
-    })
+async function copyText(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    /* 아래 예전 방식으로 한 번 더 시도합니다 */
   }
+  try {
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.opacity = '0'
+    document.body.appendChild(area)
+    area.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(area)
+    return ok
+  } catch {
+    return false
+  }
+}
 
-  // 크게 보기: Esc 닫기, ←/→ 로 이전·다음, 배경 스크롤 잠금
-  useEffect(() => {
-    if (!viewer) return undefined
-    const onKey = (event) => {
-      if (event.key === 'Escape') setViewer(null)
-      if (event.key === 'ArrowLeft') goViewer(viewer.index - 1)
-      if (event.key === 'ArrowRight') goViewer(viewer.index + 1)
-    }
-    window.addEventListener('keydown', onKey)
-    document.body.classList.add('no-scroll')
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.classList.remove('no-scroll')
-    }
-  }, [viewer])
+/* --------------------------------------------------------- 아파트 카드 */
 
-  // 다른 장으로 넘기면 표의 맨 위·왼쪽부터 보이게 되돌립니다.
+function RnidCard({ item, entries, filtered, tokens, onCopy }) {
+  const [expanded, setExpanded] = useState(false)
+  // 뒤로가기: 펼친 RN ID 목록이 있으면 먼저 접습니다.
+  useBackLayer(expanded, () => setExpanded(false))
+
   useEffect(() => {
-    if (viewer && stageRef.current) {
-      stageRef.current.scrollTop = 0
-      stageRef.current.scrollLeft = 0
-    }
-  }, [viewer?.itemId, viewer?.index])
+    setExpanded(false)
+  }, [filtered])
+
+  const collapsible = !filtered && entries.length > COLLAPSED_ENTRIES
+  const shown = collapsible && !expanded ? entries.slice(0, COLLAPSED_ENTRIES) : entries
+  const rest = entries.length - shown.length
+  const oltTids = Array.isArray(item.oltTids) ? item.oltTids.filter(Boolean) : []
+  const manyOlts = oltTids.length > 1
+
+  return (
+    <article className="rnid-card">
+      <div className="rnid-card-top">
+        <h3 className="rnid-card-name">{highlight(item.name, tokens)}</h3>
+        <span className="rnid-group-pill">{highlight(item.group, tokens)}</span>
+      </div>
+
+      <div className="rnid-card-sub">
+        <span className="rnid-count-pill">RN ID {item.entries.length}개</span>
+        {filtered ? <span className="rnid-filter-pill">검색어와 맞는 {entries.length}개만</span> : null}
+        {oltTids.map((tid) => (
+          <button
+            key={tid}
+            type="button"
+            className="rnid-olt"
+            onClick={() => onCopy(tid, 'OLT TID')}
+            aria-label={`OLT TID ${tid} 복사`}
+            title="누르면 OLT TID 복사"
+          >
+            <span className="rnid-olt-label">OLT</span>
+            <span className="rnid-olt-value">{tid}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="rnid-entries">
+        {shown.map((entry) => {
+          const meta = [entry.cell, entry.location].filter(Boolean).join(' · ')
+          const note = entry.note || ''
+          return (
+            <button
+              key={entry.rnid}
+              type="button"
+              className="rnid-entry"
+              onClick={() => onCopy(entry.rnid, 'RN ID')}
+              aria-label={`RN ID ${entry.rnid} 복사${entry.location ? ` (${entry.location})` : ''}`}
+            >
+              <span className="rnid-entry-line">
+                <span className="rnid-code">{entry.rnid}</span>
+                {entry.type ? <span className="rnid-type">{entry.type}RN</span> : null}
+                {manyOlts && entry.oltTid ? <span className="rnid-entry-olt">{entry.oltTid}</span> : null}
+              </span>
+              {meta ? <span className="rnid-entry-meta">{meta}</span> : null}
+              {note ? <span className="rnid-entry-note">{note}</span> : null}
+              {entry.oltPort ? <span className="rnid-entry-note">OLT Port {entry.oltPort}</span> : null}
+            </button>
+          )
+        })}
+      </div>
+
+      {collapsible ? (
+        <div className="rnid-more-row">
+          {rest > 0 ? (
+            <button type="button" className="code code-more rnid-more" onClick={() => setExpanded(true)}>
+              +{rest}개 더
+            </button>
+          ) : (
+            <button type="button" className="code code-more rnid-more" onClick={() => setExpanded(false)}>
+              접기
+            </button>
+          )}
+        </div>
+      ) : null}
+
+      {item.note ? <p className="rnid-note">{item.note}</p> : null}
+    </article>
+  )
+}
+
+/* -------------------------------------------------------------- RNID 탭 */
+
+export default function RnidTab({ showToast }) {
+  const [query, setQuery] = useState('')
+  const [group, setGroup] = useState('전체')
+  const [limit, setLimit] = useState(PAGE_SIZE)
+  const inputRef = useRef(null)
+  const keyword = query.trim()
 
   const tokens = useMemo(() => {
     const trimmed = query.trim()
     return trimmed ? trimmed.split(/\s+/).slice(0, 8) : []
   }, [query])
 
+  const normalizedTokens = useMemo(() => tokens.map(normalizeKoreanSearch).filter(Boolean), [tokens])
+
   const result = useMemo(() => {
-    const normalized = tokens.map(normalizeKoreanSearch).filter(Boolean)
-    if (!normalized.length) return { list: RNID_ITEMS, loose: false }
-    const strict = RNID_ITEMS.filter((item) => {
-      const haystack = itemHaystack(item)
-      return normalized.every((token) => matchesKoreanToken(haystack, token))
+    const base = group === '전체' ? PREPARED : PREPARED.filter((item) => item.group === group)
+    if (!normalizedTokens.length) {
+      return { list: base.map((item) => ({ item, entries: item.entries, filtered: false })), loose: false }
+    }
+
+    const strict = []
+    base.forEach((item) => {
+      const cardMatch = normalizedTokens.every((token) => matchesKoreanToken(item._card, token))
+      const entryIndexes = []
+      item._entries.forEach((text, index) => {
+        if (normalizedTokens.every((token) => matchesKoreanToken(text, token))) entryIndexes.push(index)
+      })
+      if (cardMatch) {
+        strict.push({ item, entries: item.entries, filtered: false })
+      } else if (entryIndexes.length) {
+        const entries = entryIndexes.map((index) => item.entries[index])
+        strict.push({ item, entries, filtered: entries.length < item.entries.length })
+      }
     })
-    if (strict.length || normalized.length < 2) return { list: strict, loose: false }
-    const relaxed = RNID_ITEMS.filter((item) => {
-      const haystack = itemHaystack(item)
-      return normalized.some((token) => matchesKoreanToken(haystack, token))
+    if (strict.length || normalizedTokens.length < 2) return { list: strict, loose: false }
+
+    // 단어 일부만 맞는 결과
+    const relaxed = []
+    base.forEach((item) => {
+      const cardMatch = normalizedTokens.some((token) => matchesKoreanToken(item._card, token))
+      if (cardMatch) {
+        relaxed.push({ item, entries: item.entries, filtered: false })
+        return
+      }
+      const entryIndexes = []
+      item._entries.forEach((text, index) => {
+        if (normalizedTokens.some((token) => matchesKoreanToken(text, token))) entryIndexes.push(index)
+      })
+      if (entryIndexes.length) {
+        const entries = entryIndexes.map((index) => item.entries[index])
+        relaxed.push({ item, entries, filtered: entries.length < item.entries.length })
+      }
     })
     return { list: relaxed, loose: true }
-  }, [tokens])
+  }, [group, normalizedTokens])
 
-  const resultImageCount = result.list.reduce((sum, item) => sum + (item.images?.length || 0), 0)
+  useEffect(() => {
+    setLimit(PAGE_SIZE)
+  }, [query, group])
+
+  const visible = result.list.slice(0, limit)
+  const restCount = result.list.length - visible.length
+  const shownEntries = result.list.reduce((sum, row) => sum + (row.filtered ? row.entries.length : row.item.entries.length), 0)
+
+  async function handleCopy(code, label = 'RN ID') {
+    const ok = await copyText(code)
+    if (ok) showToast?.(`${label} 복사했어요: ${code}`)
+    else showToast?.(`복사하지 못했어요. ${code} 를 직접 확인해 주세요.`, 'error')
+  }
+
+  function toggleKeyword(chip) {
+    setQuery((current) => (current.trim() === chip ? '' : chip))
+  }
 
   return (
     <section className="pane">
       <div className="rnid-guide">
         <div className="rnid-guide-head">
           <span className="rnid-guide-tag">RNID</span>
-          <strong>아파트별 RNID 조회</strong>
+          <strong>아파트별 RN ID 코드 조회</strong>
         </div>
         <p className="rnid-guide-foot">
-          아파트 이름이나 초성(ㅎㅁㅅ)으로 검색해 RNID·설치위치 표를 바로 확인하세요.
-          {UPDATED_AT ? ` · ${UPDATED_AT} 기준 ${RNID_ITEMS.length}곳` : ''}
+          아파트·지역(동)·초성·RN ID·설치위치·OLT TID로 찾을 수 있어요. 코드를 누르면 복사돼요.
+          {UPDATED_AT ? ` · ${UPDATED_AT} 기준 ${RNID_ITEMS.length}곳 · RN ID ${TOTAL_ENTRIES.toLocaleString()}개` : ''}
         </p>
       </div>
 
@@ -166,8 +320,8 @@ export default function RnidTab() {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="아파트 이름·초성 검색 (예: 휴먼시아, ㅎㅁㅅ)"
-          aria-label="아파트 이름 검색"
+          placeholder="아파트·초성·RN ID 검색 (예: 휴먼시아, ㅎㅁㅅ, IHG20110)"
+          aria-label="아파트·RN ID 검색"
           enterKeyHint="search"
           autoComplete="off"
           spellCheck="false"
@@ -180,14 +334,32 @@ export default function RnidTab() {
       </form>
 
       <div className="chip-block">
+        <span className="chip-label">지역 (동)</span>
+        <div className="chip-row rnid-group-row">
+          {GROUPS.map((name) => (
+            <button
+              key={name}
+              type="button"
+              className={group === name ? 'chip chip-active' : 'chip'}
+              onClick={() => setGroup(name)}
+              aria-pressed={group === name}
+            >
+              {name}
+              {name !== '전체' ? ` ${GROUP_COUNTS.get(name)}` : ''}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="chip-block">
         <span className="chip-label">자주 찾는 키워드</span>
         <div className="chip-row">
           {KEYWORD_CHIPS.map((chip) => (
             <button
               key={chip}
               type="button"
-              className={keyword === chip ? 'chip chip-active' : 'chip'}
-              onClick={() => setQuery((prev) => (prev.trim() === chip ? '' : chip))}
+              className={keyword === chip ? 'chip chip-brand chip-active' : 'chip chip-brand'}
+              onClick={() => toggleKeyword(chip)}
             >
               {chip}
             </button>
@@ -197,49 +369,36 @@ export default function RnidTab() {
 
       <div className="result-head">
         <span>
-          {keyword
-            ? `RNID 아파트 ${result.list.length}곳 · ${resultImageCount}장`
-            : `RNID 아파트 ${RNID_ITEMS.length}곳 · ${TOTAL_IMAGES}장`}
+          아파트 {result.list.length}곳 · RN ID {shownEntries.toLocaleString()}개
           {keyword ? <em> · “{keyword}”</em> : null}
         </span>
-        {result.loose ? <span className="loose">일부 단어만 맞는 결과예요</span> : null}
+        {result.loose ? (
+          <span className="loose">단어 일부만 맞는 결과예요</span>
+        ) : group !== '전체' ? (
+          <span className="loose">{group}</span>
+        ) : null}
       </div>
 
-      {result.list.length ? (
-        <div className="rnid-list">
-          {result.list.map((item) => {
-            const count = item.images?.length || 0
-            return (
-              <article
+      {visible.length ? (
+        <>
+          <div className="rnid-list">
+            {visible.map(({ item, entries, filtered }) => (
+              <RnidCard
                 key={item.id}
-                className="rnid-card"
-                onClick={() => count && setViewer({ itemId: item.id, index: 0 })}
-              >
-                <button
-                  type="button"
-                  className="rnid-thumb"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    if (count) setViewer({ itemId: item.id, index: 0 })
-                  }}
-                  aria-label={`${item.name} RNID 표 크게 보기`}
-                >
-                  <img src={assetUrl(item.images[0])} alt={`${item.name} RNID 표`} loading="lazy" />
-                  {count > 1 ? <span className="rnid-count-badge">{count}장</span> : null}
-                </button>
-
-                <div className="rnid-card-main">
-                  <h3 className="rnid-card-name">{highlight(item.name, tokens)}</h3>
-                  <div className="rnid-card-meta">
-                    <span className="rnid-group-pill">{highlight(item.group, tokens)}</span>
-                    {count > 1 ? <span className="rnid-count-pill">{count}장</span> : null}
-                  </div>
-                  <span className="rnid-open-hint">눌러서 RNID 표 크게 보기</span>
-                </div>
-              </article>
-            )
-          })}
-        </div>
+                item={item}
+                entries={entries}
+                filtered={filtered}
+                tokens={tokens}
+                onCopy={handleCopy}
+              />
+            ))}
+          </div>
+          {restCount > 0 ? (
+            <button type="button" className="btn btn-ghost btn-wide" onClick={() => setLimit((value) => value + PAGE_SIZE)}>
+              {restCount}곳 더 보기
+            </button>
+          ) : null}
+        </>
       ) : (
         <div className="rnid-empty">
           <div className="rnid-empty-icon">
@@ -247,85 +406,20 @@ export default function RnidTab() {
           </div>
           <p className="rnid-empty-title">“{keyword}”에 맞는 RNID 자료가 없어요.</p>
           <p className="small">
-            아파트 이름 일부나 초성으로 다시 검색해 보세요. (예: 휴먼시아, ㅎㅁㅅ, 아이파크, ㅇㅇㅍㅋ)
+            아파트 이름 일부나 초성(ㅎㅁㅅ, ㅇㅇㅍㅋ), RN ID 코드로 다시 검색해 보세요.
           </p>
-          <button type="button" className="btn btn-ghost" onClick={() => setQuery('')}>
-            검색어 지우기
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              setQuery('')
+              setGroup('전체')
+            }}
+          >
+            검색 초기화
           </button>
         </div>
       )}
-
-      {viewer && viewerItem && viewerImages.length ? (
-        <div
-          className="viewer rnid-viewer"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${viewerItem.name} RNID 표 크게 보기`}
-          onClick={() => setViewer(null)}
-        >
-          <div className="rnid-viewer-bar" onClick={(event) => event.stopPropagation()}>
-            <div className="rnid-viewer-title">
-              <strong>{viewerItem.name}</strong>
-              <span>
-                {viewerItem.group}
-                {viewerImages.length > 1 ? ` · ${viewerIndex + 1} / ${viewerImages.length}` : ''}
-              </span>
-            </div>
-            <button
-              type="button"
-              className="rnid-viewer-close"
-              onClick={() => setViewer(null)}
-              aria-label="닫기"
-            >
-              <CloseIcon />
-            </button>
-          </div>
-
-          <div
-            className="rnid-viewer-stage"
-            ref={stageRef}
-            onClick={(event) => {
-              if (event.target === event.currentTarget) setViewer(null)
-            }}
-          >
-            <img
-              key={viewerImages[viewerIndex]}
-              src={assetUrl(viewerImages[viewerIndex])}
-              alt={`${viewerItem.name} RNID 표 ${viewerIndex + 1}${viewerImages.length > 1 ? ` (${viewerIndex + 1}/${viewerImages.length})` : ''}`}
-            />
-          </div>
-
-          {viewerImages.length > 1 ? (
-            <div className="rnid-viewer-nav" onClick={(event) => event.stopPropagation()}>
-              <button
-                type="button"
-                className="rnid-nav-btn"
-                disabled={viewerIndex === 0}
-                onClick={() => goViewer(viewerIndex - 1)}
-                aria-label="이전 장"
-              >
-                ‹ 이전
-              </button>
-              <span className="rnid-nav-dots" aria-hidden="true">
-                {viewerImages.map((path, index) => (
-                  <i key={path} className={index === viewerIndex ? 'on' : ''} />
-                ))}
-              </span>
-              <button
-                type="button"
-                className="rnid-nav-btn"
-                disabled={viewerIndex === viewerImages.length - 1}
-                onClick={() => goViewer(viewerIndex + 1)}
-                aria-label="다음 장"
-              >
-                다음 ›
-              </button>
-            </div>
-          ) : null}
-
-          <span className="viewer-hint rnid-viewer-hint">표를 밀어서 볼 수 있어요 · 바깥을 누르면 닫혀요</span>
-        </div>
-      ) : null}
     </section>
   )
 }

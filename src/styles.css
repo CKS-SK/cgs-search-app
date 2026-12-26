@@ -3203,70 +3203,28 @@ mark {
 
 .rnid-card {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
   min-width: 0;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 16px;
   box-shadow: var(--shadow-sm);
-  cursor: pointer;
 }
 
-.rnid-card:active {
-  transform: translateY(1px);
-}
-
-.rnid-thumb {
-  position: relative;
-  flex: 0 0 auto;
-  width: 84px;
-  height: 84px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow: hidden;
-  background: #fff;
-}
-
-.rnid-thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: left top;
-}
-
-.rnid-thumb:active img {
-  opacity: 0.85;
-}
-
-.rnid-count-badge {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: rgba(11, 25, 46, 0.86);
-  color: #fff;
-  font-size: 10.5px;
-  font-weight: 800;
-  line-height: 1.4;
-}
-
-.rnid-card-main {
-  flex: 1;
-  min-width: 0;
+.rnid-card-top {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .rnid-card-name {
-  font-size: 15.5px;
+  min-width: 0;
+  font-size: 16px;
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 1.3;
   letter-spacing: -0.02em;
   color: var(--navy-900);
   word-break: keep-all;
@@ -3280,23 +3238,24 @@ mark {
   color: inherit;
 }
 
-.rnid-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-}
-
 .rnid-group-pill {
-  padding: 2px 8px;
+  flex: 0 0 auto;
+  padding: 4px 9px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--muted);
   font-size: 11px;
-  font-weight: 700;
-  line-height: 1.5;
+  font-weight: 800;
+  line-height: 1.4;
   white-space: nowrap;
+}
+
+.rnid-card-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 .rnid-count-pill {
@@ -3311,161 +3270,198 @@ mark {
   white-space: nowrap;
 }
 
-.rnid-open-hint {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--navy-700);
+.rnid-filter-pill {
+  padding: 2px 8px;
+  border: 1px solid #fed7aa;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #b45309;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 
-/* RNID 표 크게 보기 — 맨 위 제목 막대 + 원본 크기 표(스크롤) + 이전/다음 */
-
-.viewer.rnid-viewer {
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  padding: 0;
-  background: #060c18;
-}
-
-.rnid-viewer-bar {
-  flex: 0 0 auto;
-  display: flex;
+.rnid-olt {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px 14px;
-  background: rgba(6, 12, 24, 0.94);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  z-index: 2;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--navy-900);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+  transition: border-color 0.12s ease, transform 0.12s ease;
 }
 
-.rnid-viewer-title {
-  flex: 1;
+.rnid-olt:active {
+  transform: translateY(1px);
+  border-color: var(--ice);
+}
+
+.rnid-olt-label {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--navy-700);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.rnid-olt-value {
   min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, 'SFMono-Regular', 'Roboto Mono', Menlo, monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+}
+
+.rnid-entries {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  color: #fff;
-}
-
-.rnid-viewer-title strong {
-  font-size: 14.5px;
-  font-weight: 800;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.rnid-viewer-title span {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: rgba(226, 236, 252, 0.72);
-}
-
-.rnid-viewer-close {
-  flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
-  padding: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 50%;
-  background: rgba(15, 23, 42, 0.6);
-  color: #fff;
-}
-
-.rnid-viewer-close svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.viewer.rnid-viewer .rnid-viewer-stage {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  padding: 10px 10px 68px;
-}
-
-.viewer.rnid-viewer .rnid-viewer-stage img {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: none;
-  max-height: none;
-  margin: 0 auto;
-  border-radius: 6px;
-  background: #fff;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-}
-
-.rnid-viewer-nav {
-  position: absolute;
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 44px);
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
-  background: rgba(6, 12, 24, 0.84);
-  z-index: 3;
-}
-
-.rnid-nav-btn {
-  padding: 8px 14px;
-  border: none;
-  border-radius: 999px;
-  background: #fff;
-  color: #0b192e;
-  font-size: 12.5px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.rnid-nav-btn:disabled {
-  opacity: 0.35;
-}
-
-.rnid-nav-dots {
-  display: flex;
   gap: 5px;
 }
 
-.rnid-nav-dots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.35);
+.rnid-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  text-align: left;
+  transition: border-color 0.12s ease, transform 0.12s ease;
 }
 
-.rnid-nav-dots i.on {
-  background: #fff;
+.rnid-entry:active {
+  transform: translateY(1px);
+  border-color: var(--ice);
 }
 
-.rnid-viewer-hint {
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
-  transform: translateX(-50%);
+.rnid-entry-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.rnid-code {
+  font-family: ui-monospace, 'SFMono-Regular', 'Roboto Mono', Menlo, monospace;
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  color: var(--navy-900);
+  font-variant-numeric: tabular-nums;
+}
+
+.rnid-type {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--ice-soft);
+  color: #1d4ed8;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.5;
   white-space: nowrap;
-  pointer-events: none;
+}
+
+.rnid-entry-olt {
+  padding: 1px 6px;
+  border: 1px dashed var(--line);
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.rnid-entry-meta {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #475569;
+  word-break: break-word;
+}
+
+.rnid-entry-note {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.rnid-more-row {
+  display: flex;
+}
+
+.rnid-more {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.rnid-note {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: #475569;
+  font-size: 11.5px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.rnid-group-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  margin: 0 -2px;
+  padding: 0 2px 2px;
+}
+
+.rnid-group-row::-webkit-scrollbar {
+  display: none;
+}
+
+.rnid-group-row .chip {
+  flex: 0 0 auto;
 }
 
 @media (prefers-color-scheme: dark) {
-  .rnid-card-name {
+  .rnid-card-name,
+  .rnid-code,
+  .rnid-olt {
     color: #e8eefa;
   }
 
-  .rnid-count-pill {
+  .rnid-count-pill,
+  .rnid-type {
     color: #bfdbfe;
   }
 
-  .rnid-open-hint {
-    color: #93c5fd;
+  .rnid-entry-meta,
+  .rnid-note {
+    color: #c3cede;
+  }
+
+  .rnid-filter-pill {
+    border-color: rgba(253, 230, 138, 0.4);
+    background: rgba(251, 191, 36, 0.12);
+    color: #fcd34d;
   }
 }
 
