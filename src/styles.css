@@ -3404,7 +3404,7 @@ mark {
 .rnid-viewer-nav {
   position: absolute;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 38px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 44px);
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -3449,7 +3449,7 @@ mark {
 
 .rnid-viewer-hint {
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
   transform: translateX(-50%);
   white-space: nowrap;
   pointer-events: none;
