@@ -138,7 +138,7 @@ function RnidCard({ item, entries, filtered, tokens, onCopy }) {
 
   useEffect(() => {
     setExpanded(false)
-  }, [filtered])
+  }, [tokens, filtered])
 
   const collapsible = !filtered && entries.length > COLLAPSED_ENTRIES
   const shown = collapsible && !expanded ? entries.slice(0, COLLAPSED_ENTRIES) : entries
