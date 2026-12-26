@@ -3324,6 +3324,7 @@ mark {
   align-items: stretch;
   justify-content: flex-start;
   padding: 0;
+  background: #060c18;
 }
 
 .rnid-viewer-bar {
