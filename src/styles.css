@@ -3193,6 +3193,278 @@ mark {
   }
 }
 
+/* ------------------------------------------------------------- RNID 카드 */
+
+.rnid-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rnid-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.rnid-card:active {
+  transform: translateY(1px);
+}
+
+.rnid-thumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.rnid-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+
+.rnid-thumb:active img {
+  opacity: 0.85;
+}
+
+.rnid-count-badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(11, 25, 46, 0.86);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.rnid-card-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rnid-card-name {
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: var(--navy-900);
+  word-break: keep-all;
+}
+
+.rnid-card-name mark,
+.rnid-group-pill mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: #fde68a;
+  color: inherit;
+}
+
+.rnid-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.rnid-group-pill {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.rnid-count-pill {
+  padding: 2px 8px;
+  border: 1px solid var(--ice-line);
+  border-radius: 999px;
+  background: var(--ice-soft);
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.rnid-open-hint {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--navy-700);
+}
+
+/* RNID 표 크게 보기 — 맨 위 제목 막대 + 원본 크기 표(스크롤) + 이전/다음 */
+
+.viewer.rnid-viewer {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+}
+
+.rnid-viewer-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px 14px;
+  background: rgba(6, 12, 24, 0.94);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  z-index: 2;
+}
+
+.rnid-viewer-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #fff;
+}
+
+.rnid-viewer-title strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rnid-viewer-title span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(226, 236, 252, 0.72);
+}
+
+.rnid-viewer-close {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.6);
+  color: #fff;
+}
+
+.rnid-viewer-close svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.viewer.rnid-viewer .rnid-viewer-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 10px 10px 68px;
+}
+
+.viewer.rnid-viewer .rnid-viewer-stage img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0 auto;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.rnid-viewer-nav {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 38px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(6, 12, 24, 0.84);
+  z-index: 3;
+}
+
+.rnid-nav-btn {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b192e;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.rnid-nav-btn:disabled {
+  opacity: 0.35;
+}
+
+.rnid-nav-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.rnid-nav-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.rnid-nav-dots i.on {
+  background: #fff;
+}
+
+.rnid-viewer-hint {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  pointer-events: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .rnid-card-name {
+    color: #e8eefa;
+  }
+
+  .rnid-count-pill {
+    color: #bfdbfe;
+  }
+
+  .rnid-open-hint {
+    color: #93c5fd;
+  }
+}
+
 /* ------------------------------------------------- 좌우 스와이프 탭 전환 */
 
 /* 탭이 바뀔 때 새 화면이 진행 방향에서 살짝 밀려 들어옵니다.
