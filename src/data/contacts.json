@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-26",
   "groups": [
     {
       "id": "field-support",
@@ -34,7 +34,7 @@
       "contacts": [
         {
           "id": "situation-room-tel",
-          "role": "전화",
+          "role": "대기풀기",
           "tel": "031-891-1313",
           "desc": ""
         }
