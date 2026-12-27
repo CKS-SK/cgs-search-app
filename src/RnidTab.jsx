@@ -24,7 +24,7 @@ const RNID_ITEMS = Array.isArray(rnidData?.items) ? rnidData.items : []
 const UPDATED_AT = String(rnidData?.updatedAt || '').replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1.$2.$3')
 
 /** 자주 찾는 키워드 칩 (실제 자료 분포 + 초성 예시) */
-const KEYWORD_CHIPS = ['휴먼시아', '아이파크', '푸르지오', '호매실', '정자', '세류', 'ㅎㅁㅅ', 'ㅇㅇㅍㅋ']
+const KEYWORD_CHIPS = ['휴먼시아', '아이파크', '푸르지오', '호매실', '금곡', '정자', '세류', 'ㅎㅁㅅ', 'ㅇㅇㅍㅋ']
 
 /** 지역(동) 필터 — 단지가 많은 순, 같으면 가나다순 */
 const GROUP_COUNTS = new Map()
