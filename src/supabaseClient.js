@@ -25,3 +25,6 @@ export const IMAGE_BUCKET = 'kb-images'
 
 /** 자료 테이블 이름 */
 export const ITEMS_TABLE = 'knowledge_items'
+
+/** 검색어 통계(익명 검색 기록) 테이블 이름 — supabase/search_logs.sql 에서 만듭니다 */
+export const SEARCH_LOGS_TABLE = 'search_logs'

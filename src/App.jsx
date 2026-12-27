@@ -5,6 +5,7 @@ import { SearchIcon, RemoteIcon, BranchIcon, ContactIcon, RnidIcon, PolicyIcon, 
 import InstallBanner from './InstallBanner'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
+import { logSearchEvent } from './searchLog'
 import { HOLIDAYS, getActiveHolidayId } from './holidays'
 import { getHolidayBackdropSvg, getHolidayIconSvg, SANTA_HAT } from './holidayArtSvg'
 
@@ -416,6 +417,12 @@ function SearchTab({ items, loading, loadError, onRetry }) {
       document.body.classList.remove('no-scroll')
     }
   }, [viewer])
+
+  // 검색어 통계 — 입력이 1.5초 멈추면 검색어와 결과 수를 익명으로 조용히 기록합니다.
+  useEffect(() => {
+    if (loading) return
+    logSearchEvent({ tab: 'search', query, resultCount: result.list.length })
+  }, [query, result.list.length, loading])
 
   return (
     <section className="pane">

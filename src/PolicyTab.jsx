@@ -3,6 +3,7 @@ import policiesData from './data/policies.json'
 import { PolicyIcon, CloseIcon } from './icons'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
+import { logSearchEvent } from './searchLog'
 
 /**
  * 정책 탭 — 월별 업무 정책 자료를 키워드로 찾아보는 화면.
@@ -113,6 +114,11 @@ export default function PolicyTab() {
       return normalized.every((token) => matchesKoreanToken(haystack, token))
     })
   }, [tokens])
+
+  // 검색어 통계 — 입력이 1.5초 멈추면 검색어와 결과 수를 익명으로 조용히 기록합니다.
+  useEffect(() => {
+    logSearchEvent({ tab: 'policy', query, resultCount: result.length })
+  }, [query, result.length])
 
   return (
     <section className="pane">

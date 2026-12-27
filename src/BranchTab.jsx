@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import BRANCH_DATA from './data/branches.json'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
+import { logSearchEvent } from './searchLog'
 
 /**
  * 홈앤서비스(SK브로드밴드) 전국 지점 안내 (지점 74곳 + 본사 1곳)
@@ -271,6 +272,11 @@ export default function BranchTab({ showToast }) {
     const relaxed = base.filter((branch) => normalized.some((token) => matchesKoreanToken(branch.haystack, token)))
     return { list: relaxed, loose: true }
   }, [tokens, sido])
+
+  // 검색어 통계 — 입력이 1.5초 멈추면 검색어와 결과 수를 익명으로 조용히 기록합니다.
+  useEffect(() => {
+    logSearchEvent({ tab: 'branch', query, resultCount: result.list.length })
+  }, [query, result.list.length])
 
   async function handleCopy(addr) {
     const ok = await copyText(addr)

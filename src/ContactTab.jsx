@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import CONTACT_DATA from './data/contacts.json'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
+import { logSearchEvent } from './searchLog'
 
 /**
  * 현장 주요 연락처 안내
@@ -209,6 +210,11 @@ export default function ContactTab({ showToast }) {
     const relaxedCount = relaxed.reduce((sum, group) => sum + group.contacts.length, 0)
     return { groups: relaxed, count: relaxedCount, loose: true }
   }, [tokens])
+
+  // 검색어 통계 — 입력이 1.5초 멈추면 검색어와 결과 수(맞는 연락처 수)를 익명으로 조용히 기록합니다.
+  useEffect(() => {
+    logSearchEvent({ tab: 'contact', query, resultCount: result.count })
+  }, [query, result.count])
 
   async function handleCopy(tel) {
     const ok = await copyText(tel)

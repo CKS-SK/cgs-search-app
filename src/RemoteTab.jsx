@@ -6,6 +6,7 @@ import {
   searchRemoteBrands
 } from './data/remoteBrands'
 import { useBackLayer } from './backNav'
+import { logSearchEvent } from './searchLog'
 
 const PAGE_SIZE = 40
 const COLLAPSED_CODES = 12
@@ -154,6 +155,11 @@ export default function RemoteTab({ showToast }) {
   useEffect(() => {
     setLimit(PAGE_SIZE)
   }, [query, group])
+
+  // 검색어 통계 — 입력이 1.5초 멈추면 검색어와 결과 수를 익명으로 조용히 기록합니다.
+  useEffect(() => {
+    logSearchEvent({ tab: 'remote', query, resultCount: filtered.list.length })
+  }, [query, filtered.list.length])
 
   const visible = filtered.list.slice(0, limit)
   const restCount = filtered.list.length - visible.length

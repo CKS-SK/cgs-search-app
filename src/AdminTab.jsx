@@ -22,6 +22,7 @@ import {
   mergeTags,
   recognizeImageKeywords
 } from './ocrKeywords'
+import SearchStats from './SearchStats'
 
 export default function AdminTab({ items, session, loading, onSignIn, onSignOut, onRefresh, showToast }) {
   const [email, setEmail] = useState('')
@@ -32,6 +33,8 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
   const [preview, setPreview] = useState('')
   const [busyId, setBusyId] = useState(null)
   const [viewer, setViewer] = useState(null)
+  // 관리자 화면 안 나누기: 자료 관리 | 검색어 통계
+  const [adminView, setAdminView] = useState('items')
   // 자동 OCR(사진 속 글자 추출) — 잠금 비밀번호가 비어 있을 때만 실행합니다.
   const [ocrKeywords, setOcrKeywords] = useState([])
   const [ocrPhase, setOcrPhase] = useState('idle') // idle | running | done | error | skipped
@@ -45,6 +48,13 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
 
   // 뒤로가기: 사진 크게 보기가 열려 있으면 먼저 닫습니다.
   useBackLayer(Boolean(viewer), () => setViewer(null))
+  // 뒤로가기: 검색어 통계 화면에서는 자료 관리 화면으로 돌아갑니다.
+  useBackLayer(Boolean(session) && adminView === 'stats', () => setAdminView('items'))
+
+  // 로그아웃하면 다음 로그인 때는 자료 관리 화면부터 보여 줍니다.
+  useEffect(() => {
+    if (!session) setAdminView('items')
+  }, [session])
 
   // 잠금 비밀번호를 입력하는 순간 진행 중인 OCR을 멈추고 추출된 임시 키워드를 지웁니다.
   // (저장 전 추출 키워드가 평문으로 남아 잠금 자료와 섞이지 않도록)
@@ -401,18 +411,60 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
     )
   }
 
-  return (
-    <section className="pane">
+  const adminTop = (
+    <>
       <div className="admin-head">
         <div>
           <p className="admin-who">{session.user?.email || '관리자'} 님</p>
           <p className="small">등록된 자료 {items.length}건</p>
         </div>
-        <button type="button" className="btn btn-ghost" onClick={onSignOut}>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={() => {
+            setAdminView('items')
+            onSignOut()
+          }}
+        >
           로그아웃
         </button>
       </div>
 
+      <div className="admin-switch" role="tablist" aria-label="관리자 화면">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={adminView === 'items'}
+          className={adminView === 'items' ? 'admin-switch-btn active' : 'admin-switch-btn'}
+          onClick={() => setAdminView('items')}
+        >
+          자료 관리
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={adminView === 'stats'}
+          className={adminView === 'stats' ? 'admin-switch-btn active' : 'admin-switch-btn'}
+          onClick={() => setAdminView('stats')}
+        >
+          검색어 통계
+        </button>
+      </div>
+    </>
+  )
+
+  if (adminView === 'stats') {
+    return (
+      <section className="pane">
+        {adminTop}
+        <SearchStats showToast={showToast} />
+      </section>
+    )
+  }
+
+  return (
+    <section className="pane">
+      {adminTop}
       <form ref={formRef} className="editor" onSubmit={handleSubmit}>
         <div className="editor-head">
           <h2>{form.id ? '자료 수정' : '새 자료 등록'}</h2>

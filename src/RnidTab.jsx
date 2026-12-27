@@ -3,6 +3,7 @@ import rnidData from './data/rnid.json'
 import { RnidIcon, CloseIcon } from './icons'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
+import { logSearchEvent } from './searchLog'
 
 /**
  * RNID 탭 — 아파트별 RN ID 코드를 리모컨 코드 탭처럼 텍스트 카드 + 원터치 복사로 보여 줍니다.
@@ -276,6 +277,11 @@ export default function RnidTab({ showToast }) {
   useEffect(() => {
     setLimit(PAGE_SIZE)
   }, [query, group])
+
+  // 검색어 통계 — 입력이 1.5초 멈추면 검색어와 결과 수(맞는 아파트 수)를 익명으로 조용히 기록합니다.
+  useEffect(() => {
+    logSearchEvent({ tab: 'rnid', query, resultCount: result.list.length })
+  }, [query, result.list.length])
 
   const visible = result.list.slice(0, limit)
   const restCount = result.list.length - visible.length
