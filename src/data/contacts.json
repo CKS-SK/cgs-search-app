@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-27",
   "groups": [
     {
       "id": "field-support",
@@ -56,6 +56,19 @@
           "role": "VOD 검수팀",
           "tel": "02-6266-7629",
           "desc": "VOD 컨텐츠 \"서비스/편성\" 등 관련 문의"
+        }
+      ]
+    },
+    {
+      "id": "isaac",
+      "name": "ISAC(아이삭)",
+      "tag": "스윙",
+      "contacts": [
+        {
+          "id": "isaac-swing",
+          "role": "스윙 문의",
+          "tel": "02-6266-6400",
+          "desc": ""
         }
       ]
     },
