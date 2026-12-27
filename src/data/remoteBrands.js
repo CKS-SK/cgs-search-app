@@ -2,7 +2,7 @@ import RAW from './remotePairingCodes.json'
 import { matchesKoreanPrefix, matchesKoreanToken } from '../koreanSearch'
 
 /**
- * Btv 리모컨 동조 코드 데이터 (322개 제조사)
+ * Btv 리모컨 동조 코드 데이터 (323개 제조사)
  * 원천: data/remote-pairing-codes.source.csv  (제조사명, 영문명, 3자리코드, 4자리코드, 구분, 비고)
  * 서버 없이 번들에 들어가므로 검색은 즉시·오프라인으로 동작합니다.
  */
