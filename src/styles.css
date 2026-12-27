@@ -3213,14 +3213,22 @@ mark {
   box-shadow: var(--shadow-sm);
 }
 
+/* 즐겨찾기된 카드 — 은은한 앰버 테두리·배경 */
+.rnid-card.is-favorite {
+  border-color: #fde68a;
+  background: linear-gradient(180deg, #fffcf2 0%, var(--surface) 46%);
+}
+
 .rnid-card-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 }
 
 .rnid-card-name {
+  flex: 1 1 auto;
   min-width: 0;
   font-size: 16px;
   font-weight: 800;
@@ -3228,6 +3236,70 @@ mark {
   letter-spacing: -0.02em;
   color: var(--navy-900);
   word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.rnid-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.rnid-fav-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin: -5px -4px -5px 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: #94a3b8;
+  font-size: 19px;
+  line-height: 1;
+  transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease, transform 0.12s ease;
+}
+
+.rnid-fav-btn:active {
+  transform: scale(0.94);
+}
+
+.rnid-fav-btn.is-active {
+  border-color: #fcd34d;
+  background: #fef3c7;
+  color: #b45309;
+}
+
+/* 지역(동) 필터 맨 앞의 즐겨찾기 필터 칩 */
+.rnid-fav-chip {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+  font-weight: 700;
+}
+
+.rnid-fav-chip.chip-active {
+  border-color: transparent;
+  background: linear-gradient(135deg, #b45309, #78350f);
+  color: #fff;
+}
+
+.rnid-fav-chip-empty {
+  opacity: 0.72;
+}
+
+.rnid-empty-star {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  line-height: 1;
+  background: #fef3c7;
+  color: #b45309;
 }
 
 .rnid-card-name mark,
@@ -3461,6 +3533,40 @@ mark {
   .rnid-filter-pill {
     border-color: rgba(253, 230, 138, 0.4);
     background: rgba(251, 191, 36, 0.12);
+    color: #fcd34d;
+  }
+
+  .rnid-card.is-favorite {
+    border-color: rgba(253, 230, 138, 0.45);
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.08) 0%, var(--surface) 46%);
+  }
+
+  .rnid-fav-btn {
+    border-color: rgba(148, 163, 184, 0.3);
+    background: rgba(148, 163, 184, 0.08);
+    color: #94a3b8;
+  }
+
+  .rnid-fav-btn.is-active {
+    border-color: rgba(253, 230, 138, 0.5);
+    background: rgba(251, 191, 36, 0.16);
+    color: #fcd34d;
+  }
+
+  .rnid-fav-chip {
+    border-color: rgba(253, 230, 138, 0.45);
+    background: rgba(251, 191, 36, 0.12);
+    color: #fcd34d;
+  }
+
+  .rnid-fav-chip.chip-active {
+    border-color: transparent;
+    background: linear-gradient(135deg, #b45309, #78350f);
+    color: #fff;
+  }
+
+  .rnid-empty-star {
+    background: rgba(251, 191, 36, 0.16);
     color: #fcd34d;
   }
 }

@@ -73,6 +73,43 @@ const PREPARED = RNID_ITEMS.map((item) => {
 
 const TOTAL_ENTRIES = PREPARED.reduce((sum, item) => sum + item.entries.length, 0)
 
+/* -------------------------------------------------------------- 즐겨찾기 */
+
+/** 사용자(기기·브라우저)별 즐겨찾기 — 이 기기의 localStorage 에 아파트 id 배열로만 저장합니다. */
+const FAVORITES_KEY = 'cgs_rnid_favorites_v1'
+/** 지역(동) 필터와 같은 줄에 쓰는 즐겨찾기 전용 필터 값 */
+const FAV_GROUP = '__rnid_favorites__'
+const VALID_IDS = new Set(RNID_ITEMS.map((item) => item.id))
+
+function loadFavorites() {
+  try {
+    const raw = window.localStorage.getItem(FAVORITES_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    // rnid.json 에 지금도 있는 단지 id 만 남깁니다.
+    return Array.from(new Set(parsed.filter((id) => typeof id === 'string' && VALID_IDS.has(id))))
+  } catch {
+    return []
+  }
+}
+
+function saveFavorites(ids) {
+  try {
+    window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids))
+  } catch {
+    /* 저장 공간이 막혀 있으면 이번 화면에서만 동작합니다 */
+  }
+}
+
+/** 즐겨찾기한 단지를 목록 맨 위로 올립니다. (그 밖의 순서는 그대로) */
+function favoritesFirst(list, favoriteSet) {
+  if (!favoriteSet.size) return list
+  return list
+    .slice()
+    .sort((a, b) => Number(favoriteSet.has(b.item.id)) - Number(favoriteSet.has(a.item.id)))
+}
+
 function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
@@ -132,7 +169,7 @@ async function copyText(text) {
 
 /* --------------------------------------------------------- 아파트 카드 */
 
-function RnidCard({ item, entries, filtered, tokens, onCopy }) {
+function RnidCard({ item, entries, filtered, tokens, onCopy, isFavorite, onToggleFavorite }) {
   const [expanded, setExpanded] = useState(false)
   // 뒤로가기: 펼친 RN ID 목록이 있으면 먼저 접습니다.
   useBackLayer(expanded, () => setExpanded(false))
@@ -148,10 +185,21 @@ function RnidCard({ item, entries, filtered, tokens, onCopy }) {
   const manyOlts = oltTids.length > 1
 
   return (
-    <article className="rnid-card">
+    <article className={isFavorite ? 'rnid-card is-favorite' : 'rnid-card'}>
       <div className="rnid-card-top">
         <h3 className="rnid-card-name">{highlight(item.name, tokens)}</h3>
-        <span className="rnid-group-pill">{highlight(item.group, tokens)}</span>
+        <div className="rnid-card-actions">
+          <span className="rnid-group-pill">{highlight(item.group, tokens)}</span>
+          <button
+            type="button"
+            className={isFavorite ? 'rnid-fav-btn is-active' : 'rnid-fav-btn'}
+            onClick={() => onToggleFavorite(item.id)}
+            aria-label={isFavorite ? `${item.name} 즐겨찾기에서 빼기` : `${item.name} 즐겨찾기에 추가`}
+            aria-pressed={isFavorite}
+          >
+            <span aria-hidden="true">{isFavorite ? '★' : '☆'}</span>
+          </button>
+        </div>
       </div>
 
       <div className="rnid-card-sub">
@@ -222,8 +270,27 @@ export default function RnidTab({ showToast }) {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState('전체')
   const [limit, setLimit] = useState(PAGE_SIZE)
+  const [favorites, setFavorites] = useState(loadFavorites)
+  const favoriteSet = useMemo(() => new Set(favorites), [favorites])
   const inputRef = useRef(null)
   const keyword = query.trim()
+
+  // 다른 탭·창에서 즐겨찾기를 바꾸면 이 화면도 맞춥니다.
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key === null || event.key === FAVORITES_KEY) setFavorites(loadFavorites())
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  function toggleFavorite(id) {
+    const wasFavorite = favoriteSet.has(id)
+    const next = wasFavorite ? favorites.filter((favId) => favId !== id) : [...favorites, id]
+    setFavorites(next)
+    saveFavorites(next)
+    showToast?.(wasFavorite ? '즐겨찾기에서 뺐어요' : '즐겨찾기에 추가했어요')
+  }
 
   const tokens = useMemo(() => {
     const trimmed = query.trim()
@@ -233,9 +300,20 @@ export default function RnidTab({ showToast }) {
   const normalizedTokens = useMemo(() => tokens.map(normalizeKoreanSearch).filter(Boolean), [tokens])
 
   const result = useMemo(() => {
-    const base = group === '전체' ? PREPARED : PREPARED.filter((item) => item.group === group)
+    const base =
+      group === FAV_GROUP
+        ? PREPARED.filter((item) => favoriteSet.has(item.id))
+        : group === '전체'
+          ? PREPARED
+          : PREPARED.filter((item) => item.group === group)
     if (!normalizedTokens.length) {
-      return { list: base.map((item) => ({ item, entries: item.entries, filtered: false })), loose: false }
+      return {
+        list: favoritesFirst(
+          base.map((item) => ({ item, entries: item.entries, filtered: false })),
+          favoriteSet
+        ),
+        loose: false
+      }
     }
 
     const strict = []
@@ -252,7 +330,9 @@ export default function RnidTab({ showToast }) {
         strict.push({ item, entries, filtered: entries.length < item.entries.length })
       }
     })
-    if (strict.length || normalizedTokens.length < 2) return { list: strict, loose: false }
+    if (strict.length || normalizedTokens.length < 2) {
+      return { list: favoritesFirst(strict, favoriteSet), loose: false }
+    }
 
     // 단어 일부만 맞는 결과
     const relaxed = []
@@ -271,8 +351,8 @@ export default function RnidTab({ showToast }) {
         relaxed.push({ item, entries, filtered: entries.length < item.entries.length })
       }
     })
-    return { list: relaxed, loose: true }
-  }, [group, normalizedTokens])
+    return { list: favoritesFirst(relaxed, favoriteSet), loose: true }
+  }, [group, normalizedTokens, favoriteSet])
 
   useEffect(() => {
     setLimit(PAGE_SIZE)
@@ -305,7 +385,8 @@ export default function RnidTab({ showToast }) {
           <strong>아파트별 RN ID 코드 조회</strong>
         </div>
         <p className="rnid-guide-foot">
-          아파트·지역(동)·초성·RN ID·설치위치·OLT TID로 찾을 수 있어요. 코드를 누르면 복사돼요.
+          아파트·지역(동)·초성·RN ID·설치위치·OLT TID로 찾을 수 있어요. 코드를 누르면 복사돼요. ☆를 누르면 이
+          기기에만 즐겨찾기로 고정돼요.
           {UPDATED_AT ? ` · ${UPDATED_AT} 기준 ${RNID_ITEMS.length}곳 · RN ID ${TOTAL_ENTRIES.toLocaleString()}개` : ''}
         </p>
       </div>
@@ -342,6 +423,22 @@ export default function RnidTab({ showToast }) {
       <div className="chip-block">
         <span className="chip-label">지역 (동)</span>
         <div className="chip-row rnid-group-row">
+          <button
+            type="button"
+            className={[
+              'chip',
+              'rnid-fav-chip',
+              group === FAV_GROUP ? 'chip-active' : '',
+              favorites.length ? '' : 'rnid-fav-chip-empty'
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            onClick={() => setGroup(FAV_GROUP)}
+            aria-pressed={group === FAV_GROUP}
+            aria-label={`즐겨찾기 ${favorites.length}곳만 보기`}
+          >
+            <span aria-hidden="true">★</span> 즐겨찾기 {favorites.length}
+          </button>
           {GROUPS.map((name) => (
             <button
               key={name}
@@ -381,7 +478,7 @@ export default function RnidTab({ showToast }) {
         {result.loose ? (
           <span className="loose">단어 일부만 맞는 결과예요</span>
         ) : group !== '전체' ? (
-          <span className="loose">{group}</span>
+          <span className="loose">{group === FAV_GROUP ? '★ 즐겨찾기' : group}</span>
         ) : null}
       </div>
 
@@ -396,6 +493,8 @@ export default function RnidTab({ showToast }) {
                 filtered={filtered}
                 tokens={tokens}
                 onCopy={handleCopy}
+                isFavorite={favoriteSet.has(item.id)}
+                onToggleFavorite={toggleFavorite}
               />
             ))}
           </div>
@@ -405,6 +504,17 @@ export default function RnidTab({ showToast }) {
             </button>
           ) : null}
         </>
+      ) : group === FAV_GROUP && !favoriteSet.size ? (
+        <div className="rnid-empty">
+          <div className="rnid-empty-icon rnid-empty-star" aria-hidden="true">
+            ☆
+          </div>
+          <p className="rnid-empty-title">아직 즐겨찾기한 단지가 없어요.</p>
+          <p className="small">자주 가는 단지의 ☆를 눌러 추가해 보세요.</p>
+          <button type="button" className="btn btn-ghost" onClick={() => setGroup('전체')}>
+            전체 단지 보기
+          </button>
+        </div>
       ) : (
         <div className="rnid-empty">
           <div className="rnid-empty-icon">
@@ -419,7 +529,7 @@ export default function RnidTab({ showToast }) {
             className="btn btn-ghost"
             onClick={() => {
               setQuery('')
-              setGroup('전체')
+              if (group !== FAV_GROUP) setGroup('전체')
             }}
           >
             검색 초기화
