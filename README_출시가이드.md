@@ -38,6 +38,7 @@ cgs-search-app/
 ├─ store-assets/
 │  └─ feature-graphic-1024x500.png   플레이스토어 상단 그래픽 이미지
 ├─ supabase/schema.sql     서버에 붙여넣을 SQL (표·권한·사진 저장소)
+├─ supabase/search_logs.sql (선택) 검색어 통계 기록표 SQL — 관리자 화면의 ‘검색어 통계’를 쓰려면 한 번 실행
 ├─ index.html, vite.config.js, package.json, capacitor.config.json
 ├─ .env.example            서버 주소 넣는 파일의 예시
 └─ README_출시가이드.md     (지금 이 문서)
@@ -86,6 +87,8 @@ cgs-search-app/
    - 빨간 오류가 나오면 메시지를 그대로 복사해 두시고 이 문서 11장(자주 막히는 곳)을 봐 주세요.
 
 > 이 SQL이 만드는 것: `knowledge_items` 표, `kb-images` 사진 저장소, "누구나 보기 / 로그인한 관리자만 쓰기" 권한 규칙, 그리고 **샘플 자료 2건**.
+
+> 📊 **검색어 통계(선택)**: 관리자 화면의 `검색어 통계`를 쓰려면 `supabase/search_logs.sql`도 같은 방법으로 한 번 실행해 주세요. 앱 6개 탭의 검색어·탭·결과 수·시각만 익명으로 쌓이고, 읽기·비우기는 로그인한 관리자만 됩니다. 실행 전에는 앱이 검색어를 조용히 기록하지 않고 평소처럼 동작합니다(관리자 화면 `검색어 통계`에서 `SQL 복사` 버튼으로도 복사할 수 있어요).
 
 ### 3-4. 서버 주소와 열쇠 복사
 
