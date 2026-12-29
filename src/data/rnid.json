@@ -682,110 +682,110 @@
     {
      "rnid": "IHHM8011",
      "type": "32",
-     "location": "801동_8층",
-     "cell": "801동_8F(1-7)#1"
+     "location": "801동 8층",
+     "cell": "8F(1-7)#1"
     },
     {
      "rnid": "IHHM8012",
      "type": "32",
-     "location": "801동_8층",
-     "cell": "801동_8F(1-7)#2"
+     "location": "801동 8층",
+     "cell": "8F(1-7)#2"
     },
     {
      "rnid": "IHHM8021",
      "type": "32",
-     "location": "802동_8층",
-     "cell": "802동_8F(1-8)#1"
+     "location": "802동 8층",
+     "cell": "8F(1-8)#1"
     },
     {
      "rnid": "IHHM8022",
      "type": "32",
-     "location": "802동_8층",
-     "cell": "802동_8F(1-8)#2"
+     "location": "802동 8층",
+     "cell": "8F(1-8)#2"
     },
     {
      "rnid": "IHHM8031",
      "type": "32",
-     "location": "803동_9층",
-     "cell": "803동_9F(1-8)#1"
+     "location": "803동 9층",
+     "cell": "9F(1-8)#1"
     },
     {
      "rnid": "IHHM8032",
      "type": "32",
-     "location": "803동_9층",
-     "cell": "803동_9F(1-8)#1"
+     "location": "803동 9층",
+     "cell": "9F(1-8)#1"
     },
     {
      "rnid": "IHHM8041",
      "type": "32",
-     "location": "804동_10층",
-     "cell": "804동_10F(1-7)#1"
+     "location": "804동 10층",
+     "cell": "10F(1-7)#1"
     },
     {
      "rnid": "IHHM8042",
      "type": "32",
-     "location": "804동_10층",
-     "cell": "804동_10F(1-7)#2"
+     "location": "804동 10층",
+     "cell": "10F(1-7)#2"
     },
     {
      "rnid": "IHHM8051",
      "type": "32",
-     "location": "805동_10층",
-     "cell": "805동_10F(1-7)#1"
+     "location": "805동 10층",
+     "cell": "10F(1-7)#1"
     },
     {
      "rnid": "IHHM8052",
      "type": "32",
-     "location": "805동_10층",
-     "cell": "805동_10F(1-7)#2"
+     "location": "805동 10층",
+     "cell": "10F(1-7)#2"
     },
     {
      "rnid": "IHHM8061",
      "type": "32",
-     "location": "806동_10층",
-     "cell": "806동_10F(1-7)#1"
+     "location": "806동 10층",
+     "cell": "10F(1-7)#1"
     },
     {
      "rnid": "IHHM8062",
      "type": "32",
-     "location": "806동_10층",
-     "cell": "806동_10F(1-7)#2"
+     "location": "806동 10층",
+     "cell": "10F(1-7)#2"
     },
     {
      "rnid": "IHHM8071",
      "type": "32",
-     "location": "807동_6층",
-     "cell": "807동_6F(1-10)#1"
+     "location": "807동 6층",
+     "cell": "6F(1-10)#1"
     },
     {
      "rnid": "IHHM8072",
      "type": "32",
-     "location": "807동_6층",
-     "cell": "807동_6F(1-10)#2"
+     "location": "807동 6층",
+     "cell": "6F(1-10)#2"
     },
     {
      "rnid": "IHHM8081",
      "type": "32",
-     "location": "808동_6층",
-     "cell": "808동_6F(1-8)#1"
+     "location": "808동 6층",
+     "cell": "6F(1-8)#1"
     },
     {
      "rnid": "IHHM8091",
      "type": "32",
-     "location": "809동_6층",
-     "cell": "809동_6F(1-8)#1"
+     "location": "809동 6층",
+     "cell": "6F(1-8)#1"
     },
     {
      "rnid": "IHHM8101",
      "type": "32",
-     "location": "810동_6층",
-     "cell": "810동_6F(1-8)#1"
+     "location": "810동 6층",
+     "cell": "6F(1-8)#1"
     },
     {
      "rnid": "IHHM8111",
      "type": "32",
-     "location": "811동_6층",
-     "cell": "811동_6F(1-8)#1"
+     "location": "811동 6층",
+     "cell": "6F(1-8)#1"
     },
     {
      "rnid": "IHHM8121",
@@ -3814,8 +3814,8 @@
     },
     {
      "rnid": "HMSHA136",
-     "location": "115동3-4라인B1F16RN",
-     "cell": "115동,상가",
+     "location": "115동 3-4라인 B1F 16RN",
+     "cell": "상가",
      "note": "장비연결용"
     },
     {
@@ -9183,35 +9183,34 @@
      "rnid": "GUSK0312",
      "type": "32",
      "location": "1동 지하1층",
-     "cell": "1동,2동,3동,4동_1-3L",
+     "cell": "1-4동 커버 1-3L",
      "oltPort": "031-00001"
     },
     {
      "rnid": "GUSK0313",
      "type": "32",
      "location": "2동 지하1층",
-     "cell": "1동,2동,3동,4동_1-3L",
+     "cell": "1-4동 커버 1-3L",
      "oltPort": "031-00001"
     },
     {
      "rnid": "GUSK0314",
      "type": "32",
      "location": "3동 지하1층",
-     "cell": "1동,2동,3동,4동_1-3L",
+     "cell": "1-4동 커버 1-3L",
      "oltPort": "031-00001"
     },
     {
      "rnid": "GUSK0315",
      "type": "16",
-     "location": "4동_1-3 지하1층",
-     "cell": "1동,2동,3동,4동_1-3L",
+     "location": "4동 1-3 지하1층",
+     "cell": "1-4동 커버 1-3L",
      "oltPort": "031-00001"
     },
     {
      "rnid": "GUSK0317",
      "type": "32",
-     "location": "4동_5-9 지하1층",
-     "cell": "4동_5-9L",
+     "location": "4동 5-9L 지하1층",
      "oltPort": "031-00002"
     }
    ],
