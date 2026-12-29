@@ -3405,9 +3405,9 @@ mark {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 2px;
+  gap: 3px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 9px 11px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface-2);
@@ -3427,14 +3427,29 @@ mark {
   gap: 6px;
 }
 
+.rnid-entry-loc {
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--navy-900);
+  word-break: break-word;
+}
+
 .rnid-code {
   font-family: ui-monospace, 'SFMono-Regular', 'Roboto Mono', Menlo, monospace;
-  font-size: 16.5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+.rnid-code-primary {
+  font-size: 15.5px;
   font-weight: 800;
   letter-spacing: 0.03em;
-  line-height: 1.25;
   color: var(--navy-900);
-  font-variant-numeric: tabular-nums;
 }
 
 .rnid-type {
@@ -3457,13 +3472,6 @@ mark {
   font-weight: 700;
   line-height: 1.5;
   overflow-wrap: anywhere;
-}
-
-.rnid-entry-meta {
-  font-size: 12px;
-  line-height: 1.45;
-  color: #475569;
-  word-break: break-word;
 }
 
 .rnid-entry-note {
@@ -3515,9 +3523,14 @@ mark {
 
 @media (prefers-color-scheme: dark) {
   .rnid-card-name,
-  .rnid-code,
+  .rnid-entry-loc,
+  .rnid-code-primary,
   .rnid-olt {
     color: #e8eefa;
+  }
+
+  .rnid-code {
+    color: #cbd5e1;
   }
 
   .rnid-count-pill,
@@ -3525,7 +3538,6 @@ mark {
     color: #bfdbfe;
   }
 
-  .rnid-entry-meta,
   .rnid-note {
     color: #c3cede;
   }

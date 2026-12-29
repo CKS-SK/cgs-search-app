@@ -14,7 +14,7 @@ import { logSearchEvent } from './searchLog'
  * - 검색은 koreanSearch.js 의 matchesKoreanToken 으로 일반·부분·초성·혼합 검색을 지원합니다.
  *   아파트 이름·지역·별칭·OLT TID 뿐 아니라 RN ID 코드, 설치위치·동, 셀/포트까지 한 번에 찾습니다.
  *   (예: "휴먼시아", "호매실 7", "ㅎㅁㅅ", "ㅇㅇㅍㅋ", "ㅎㅁㅅ22", "IHG20110", "101동", "권선")
- * - RN ID 코드(또는 OLT TID)를 누르면 클립보드에 복사하고 토스트로 알려 줍니다.
+ * - 항목의 동·설치위치(또는 RN ID 코드)를 누르면 RN ID 를 클립보드에 복사하고 토스트로 알려 줍니다.
  * - RN ID 가 많으면 12개까지 보이고 "+N개 더" 로 펼칩니다. 뒤로가기로 먼저 접힙니다.
  */
 
@@ -232,12 +232,12 @@ function RnidCard({ item, entries, filtered, tokens, onCopy, isFavorite, onToggl
               onClick={() => onCopy(entry.rnid, 'RN ID')}
               aria-label={`RN ID ${entry.rnid} 복사${entry.location ? ` (${entry.location})` : ''}`}
             >
+              {meta ? <span className="rnid-entry-loc">{highlight(meta, tokens)}</span> : null}
               <span className="rnid-entry-line">
-                <span className="rnid-code">{entry.rnid}</span>
+                <span className={meta ? 'rnid-code' : 'rnid-code rnid-code-primary'}>{entry.rnid}</span>
                 {entry.type ? <span className="rnid-type">{entry.type}RN</span> : null}
                 {manyOlts && entry.oltTid ? <span className="rnid-entry-olt">{entry.oltTid}</span> : null}
               </span>
-              {meta ? <span className="rnid-entry-meta">{meta}</span> : null}
               {note ? <span className="rnid-entry-note">{note}</span> : null}
               {entry.oltPort ? <span className="rnid-entry-note">OLT Port {entry.oltPort}</span> : null}
             </button>
@@ -385,7 +385,7 @@ export default function RnidTab({ showToast }) {
           <strong>아파트별 RN ID 코드 조회</strong>
         </div>
         <p className="rnid-guide-foot">
-          아파트·지역(동)·초성·RN ID·설치위치·OLT TID로 찾을 수 있어요. 코드를 누르면 복사돼요. ☆를 누르면 이
+          아파트·지역(동)·초성·RN ID·설치위치·OLT TID로 찾을 수 있어요. 동이나 RN ID를 누르면 RN ID가 복사돼요. ☆를 누르면 이
           기기에만 즐겨찾기로 고정돼요.
           {UPDATED_AT ? ` · ${UPDATED_AT} 기준 ${RNID_ITEMS.length}곳 · RN ID ${TOTAL_ENTRIES.toLocaleString()}개` : ''}
         </p>
