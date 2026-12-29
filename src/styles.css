@@ -4311,3 +4311,360 @@ mark {
     color: #fda4af;
   }
 }
+
+/* ===================================================================
+   시작화면 — 넷플릭스 인트로 스타일 · 1안 「블루 스펙트럼」
+   =================================================================== */
+/* 시작화면 전용 폰트 — Noto Sans KR Bold(OFL)에서 ㅊㄱㅅ·자료검색 글자만 1.8KB로 잘라 넣음 */
+@font-face {
+  font-family: 'CgsSplash';
+  src: url('data:font/woff2;base64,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') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+body.splash-open {
+  overflow: hidden;
+}
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  overflow: hidden;
+  background: #02040a;
+  color: #f0f9ff;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  animation: splashOut 0.3s ease-in 1.05s forwards;
+  will-change: opacity;
+}
+
+.splash.is-leaving {
+  pointer-events: none;
+}
+
+/* 배경: 시네마 블랙(#02040a) + 중앙 딥블루/아이스블루 라디얼 글로우 */
+.splash-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      92% 46% at 50% 48.5%,
+      rgba(37, 99, 235, 0.2) 0%,
+      rgba(30, 64, 175, 0.14) 32%,
+      rgba(30, 58, 138, 0.06) 56%,
+      rgba(2, 4, 10, 0) 78%
+    ),
+    radial-gradient(
+      46% 20% at 50% 48.5%,
+      rgba(96, 165, 250, 0.18) 0%,
+      rgba(59, 130, 246, 0.08) 46%,
+      rgba(2, 4, 10, 0) 78%
+    ),
+    #02040a;
+}
+
+/* 블루 광원 점등 (0 ~ 0.55s) */
+.splash-glow {
+  position: absolute;
+  left: 50%;
+  top: 48.5%;
+  width: 96vw;
+  max-width: 560px;
+  aspect-ratio: 1.3;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    closest-side,
+    rgba(96, 165, 250, 0.22) 0%,
+    rgba(37, 99, 235, 0.15) 34%,
+    rgba(30, 64, 175, 0.06) 60%,
+    rgba(2, 4, 10, 0) 78%
+  );
+  filter: blur(10px);
+  pointer-events: none;
+  animation: splashGlowIn 0.55s ease-out both;
+  will-change: opacity, transform;
+}
+
+/* 세로 블루 스펙트럼 빛줄기 — 0.25 ~ 1.15s 좌우로 퍼져나감 */
+.splash-beams {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 48.5%;
+  pointer-events: none;
+  animation: splashBeamsIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.28) 0%,
+    rgba(0, 0, 0, 0.36) 10%,
+    rgba(0, 0, 0, 0.5) 24%,
+    rgba(0, 0, 0, 0.76) 36%,
+    rgba(0, 0, 0, 0.95) 44%,
+    #000 48%,
+    #000 53%,
+    rgba(0, 0, 0, 0.72) 60%,
+    rgba(0, 0, 0, 0.5) 70%,
+    rgba(0, 0, 0, 0.34) 82%,
+    rgba(0, 0, 0, 0.22) 92%,
+    rgba(0, 0, 0, 0.16) 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.28) 0%,
+    rgba(0, 0, 0, 0.36) 10%,
+    rgba(0, 0, 0, 0.5) 24%,
+    rgba(0, 0, 0, 0.76) 36%,
+    rgba(0, 0, 0, 0.95) 44%,
+    #000 48%,
+    #000 53%,
+    rgba(0, 0, 0, 0.72) 60%,
+    rgba(0, 0, 0, 0.5) 70%,
+    rgba(0, 0, 0, 0.34) 82%,
+    rgba(0, 0, 0, 0.22) 92%,
+    rgba(0, 0, 0, 0.16) 100%
+  );
+  will-change: transform, opacity;
+}
+
+.splash-beam {
+  position: absolute;
+  top: -4%;
+  bottom: -4%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+/* 상하 시네마틱 비네팅 */
+.splash-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(2, 4, 10, 0.8) 0%,
+      rgba(2, 4, 10, 0.34) 9%,
+      rgba(2, 4, 10, 0) 24%,
+      rgba(2, 4, 10, 0) 76%,
+      rgba(2, 4, 10, 0.42) 90%,
+      rgba(2, 4, 10, 0.9) 100%
+    ),
+    radial-gradient(120% 90% at 50% 48.5%, rgba(2, 4, 10, 0) 55%, rgba(2, 4, 10, 0.6) 100%);
+  pointer-events: none;
+}
+
+/* 로고 · 수평 플레어 · 서브 라벨 */
+.splash-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 3.2vh;
+  pointer-events: none;
+}
+
+/* 0.25 ~ 1.15s 넷플릭스처럼 부드럽게 줌인 (1.0 → 1.14) */
+.splash-zoom {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: splashZoom 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both;
+  will-change: transform;
+}
+
+.splash-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 360px;
+  height: 200px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    closest-side,
+    rgba(147, 197, 253, 0.2) 0%,
+    rgba(59, 130, 246, 0.11) 42%,
+    rgba(37, 99, 235, 0.04) 68%,
+    rgba(2, 4, 10, 0) 100%
+  );
+  filter: blur(16px);
+  pointer-events: none;
+  animation: splashHaloIn 0.55s ease-out both;
+}
+
+/* 0 ~ 0.55s 로고가 scale(0.86) → scale(1.0) 으로 힘있게 등장 */
+.splash-logo-in {
+  position: relative;
+  animation: splashLogoIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.splash-logo {
+  margin: 0;
+  font-family: 'CgsSplash', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR',
+    system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: clamp(66px, 20.26vw, 118px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: #f0f9ff;
+  text-align: center;
+  text-shadow:
+    0 0 8px rgba(224, 242, 254, 0.45),
+    0 0 24px rgba(147, 197, 253, 0.5),
+    0 0 54px rgba(59, 130, 246, 0.5),
+    0 0 110px rgba(37, 99, 235, 0.4);
+  white-space: nowrap;
+}
+
+/* 얇은 수평 아이스블루 플레어 */
+.splash-flare {
+  width: clamp(180px, 50.6vw, 300px);
+  height: 2px;
+  margin-top: 24px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(96, 165, 250, 0) 0%,
+    rgba(120, 175, 240, 0.3) 18%,
+    rgba(176, 212, 248, 0.62) 50%,
+    rgba(120, 175, 240, 0.3) 82%,
+    rgba(96, 165, 250, 0) 100%
+  );
+  box-shadow:
+    0 0 8px rgba(96, 165, 250, 0.28),
+    0 0 18px rgba(59, 130, 246, 0.18);
+  animation: splashFlareIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+/* "자 료 검 색" 서브 라벨 */
+.splash-sub {
+  margin: 10px 0 0;
+  font-family: 'CgsSplash', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR',
+    system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.19em;
+  color: #b6cdea;
+  text-shadow: 0 0 10px rgba(96, 165, 250, 0.4);
+  animation: splashSubIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+}
+
+@keyframes splashOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes splashGlowIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes splashBeamsIn {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.06);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splashHaloIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes splashLogoIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+    filter: blur(12px) brightness(0.5);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0) brightness(1);
+  }
+}
+
+@keyframes splashZoom {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.14);
+  }
+}
+
+@keyframes splashFlareIn {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splashSubIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 움직임 줄이기 설정: 확대·확산 없이 0.35s 페이드만 하고 종료 */
+@media (prefers-reduced-motion: reduce) {
+  .splash {
+    animation: splashOut 0.35s ease 0.05s forwards;
+  }
+
+  .splash-glow,
+  .splash-beams,
+  .splash-halo,
+  .splash-zoom,
+  .splash-logo-in,
+  .splash-flare,
+  .splash-sub {
+    animation: none !important;
+  }
+}

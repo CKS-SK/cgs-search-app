@@ -3,6 +3,7 @@ import { supabase, isSupabaseConfigured, ITEMS_TABLE } from './supabaseClient'
 import { isLockedItem, decryptLockedBody, LOCK_ERROR_MESSAGE, formatDate, readDemoItems } from './itemUtils'
 import { SearchIcon, RemoteIcon, BranchIcon, ContactIcon, RnidIcon, PolicyIcon, CloseIcon, GearIcon } from './icons'
 import InstallBanner from './InstallBanner'
+import SplashScreen, { shouldShowSplash } from './SplashScreen'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 import { logSearchEvent } from './searchLog'
@@ -595,6 +596,8 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [toast, setToast] = useState(null)
   const [bannerHidden, setBannerHidden] = useState(false)
+  const [showSplash, setShowSplash] = useState(() => shouldShowSplash())
+  const handleSplashDone = useCallback(() => setShowSplash(false), [])
   const toastTimer = useRef(null)
   const holiday = useHolidayTheme()
 
@@ -756,7 +759,9 @@ export default function App() {
   }, [showToast])
 
   return (
-    <div className="app">
+    <>
+      {showSplash ? <SplashScreen onDone={handleSplashDone} /> : null}
+      <div className="app">
       <header
         className={`app-header${holiday ? ` is-holiday theme-${holiday.id}` : ''}`}
         data-holiday={holiday ? holiday.id : 'none'}
@@ -930,6 +935,7 @@ export default function App() {
           {toast.message}
         </div>
       ) : null}
-    </div>
+      </div>
+    </>
   )
 }
