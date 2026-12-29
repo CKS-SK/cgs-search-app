@@ -129,6 +129,7 @@
           if (d && d.querySelector('.splash') && !window.__h.mounted) {
             window.__h.mounted = true
             window.__h.mountMs = Math.round(performance.now() - window.__h.t0)
+            requestAnimationFrame(poll)
             return
           }
           if (window.__h.mounted && !window.__h.tapped && performance.now() - window.__h.t0 - window.__h.mountMs > 350) {
