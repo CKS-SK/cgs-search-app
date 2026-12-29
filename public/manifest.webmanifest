@@ -8,7 +8,7 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#0B192E",
+  "background_color": "#02040a",
   "theme_color": "#0B192E",
   "lang": "ko",
   "dir": "ltr",
