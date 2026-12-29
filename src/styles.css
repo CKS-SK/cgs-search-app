@@ -3395,19 +3395,24 @@ mark {
   letter-spacing: 0.01em;
 }
 
+/* RN ID 항목 목록 — 모바일 2열 바둑판(그리드), 640px 이상은 3열 */
 .rnid-entries {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 6px;
 }
 
 .rnid-entry {
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  justify-content: flex-start;
   gap: 3px;
   width: 100%;
-  padding: 9px 11px;
+  min-width: 0;
+  height: 100%;
+  padding: 8px 9px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface-2);
@@ -3424,31 +3429,34 @@ mark {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  min-width: 0;
 }
 
 .rnid-entry-loc {
-  font-size: 15.5px;
+  font-size: 13.5px;
   font-weight: 800;
-  line-height: 1.3;
+  line-height: 1.28;
   color: var(--navy-900);
-  word-break: break-word;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .rnid-code {
   font-family: ui-monospace, 'SFMono-Regular', 'Roboto Mono', Menlo, monospace;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   line-height: 1.25;
   color: #475569;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .rnid-code-primary {
-  font-size: 15.5px;
+  font-size: 13.5px;
   font-weight: 800;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   color: var(--navy-900);
 }
 
@@ -3461,9 +3469,12 @@ mark {
   font-weight: 800;
   line-height: 1.5;
   white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .rnid-entry-olt {
+  min-width: 0;
+  max-width: 100%;
   padding: 1px 6px;
   border: 1px dashed var(--line);
   border-radius: 5px;
@@ -3478,7 +3489,13 @@ mark {
   font-size: 11px;
   line-height: 1.45;
   color: var(--muted);
-  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .rnid-entries {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .rnid-more-row {
