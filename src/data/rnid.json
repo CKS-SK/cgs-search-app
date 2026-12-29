@@ -3638,179 +3638,144 @@
    "entries": [
     {
      "rnid": "HMSHA101",
-     "location": "101동1-2라인B1F32RN",
-     "cell": "101,102,103동"
+     "location": "101동1-2라인B1F32RN"
     },
     {
      "rnid": "HMSHA102",
-     "location": "102동1-2라인B1F32RN",
-     "cell": "101,102,103동"
+     "location": "102동1-2라인B1F32RN"
     },
     {
      "rnid": "HMSHA103",
-     "location": "102동3-4라인B1F32RN",
-     "cell": "101,102,103동"
+     "location": "102동3-4라인B1F32RN"
     },
     {
      "rnid": "HMSHA104",
-     "location": "103동1-2라인B1F32RN",
-     "cell": "101,102,103동"
+     "location": "103동1-2라인B1F32RN"
     },
     {
      "rnid": "HMSHA105",
-     "location": "103동3-4라인14F16RN",
-     "cell": "103,104동"
+     "location": "103동3-4라인14F16RN"
     },
     {
      "rnid": "HMSHA106",
-     "location": "103동5-6라인B1F32RN",
-     "cell": "103,104동"
+     "location": "103동5-6라인B1F32RN"
     },
     {
      "rnid": "HMSHA107",
-     "location": "104동1-2라인B1F32RN",
-     "cell": "103,104동"
+     "location": "104동1-2라인B1F32RN"
     },
     {
      "rnid": "HMSHA108",
-     "location": "104동3-4라인B1F32RN",
-     "cell": "1034105,106동"
+     "location": "104동3-4라인B1F32RN"
     },
     {
      "rnid": "HMSHA109",
-     "location": "105동1-2라인B1F32RN",
-     "cell": "1034105,106동"
+     "location": "105동1-2라인B1F32RN"
     },
     {
      "rnid": "HMSHA110",
-     "location": "105동3-4라인B1F32RN",
-     "cell": "1034105,106동"
+     "location": "105동3-4라인B1F32RN"
     },
     {
      "rnid": "HMSHA111",
-     "location": "106동1-2라인B1F32RN",
-     "cell": "1034105,106동"
+     "location": "106동1-2라인B1F32RN"
     },
     {
      "rnid": "HMSHA112",
-     "location": "106동3-4라인2F16RN",
-     "cell": "106,107동"
+     "location": "106동3-4라인2F16RN"
     },
     {
      "rnid": "HMSHA113",
-     "location": "106동3-4라인14F16RN",
-     "cell": "106,107동"
+     "location": "106동3-4라인14F16RN"
     },
     {
      "rnid": "HMSHA114",
-     "location": "106동5-6라인B1F32RN",
-     "cell": "106,107동"
+     "location": "106동5-6라인B1F32RN"
     },
     {
      "rnid": "HMSHA115",
-     "location": "107동1-2라인B1F32RN",
-     "cell": "106,107동"
+     "location": "107동1-2라인B1F32RN"
     },
     {
      "rnid": "HMSHA116",
-     "location": "107동3-4라인B1F32RN",
-     "cell": "107,108,109동"
+     "location": "107동3-4라인B1F32RN"
     },
     {
      "rnid": "HMSHA117",
-     "location": "108동1-2라인B1F16RN",
-     "cell": "107,108,109동"
+     "location": "108동1-2라인B1F16RN"
     },
     {
      "rnid": "HMSHA118",
-     "location": "108동3-4라인B1F16RN",
-     "cell": "107,108,109동"
+     "location": "108동3-4라인B1F16RN"
     },
     {
      "rnid": "HMSHA119",
-     "location": "109동1-2라인B1F16RN",
-     "cell": "107,108,109동"
+     "location": "109동1-2라인B1F16RN"
     },
     {
      "rnid": "HMSHA120",
-     "location": "109동3-4라인B1F16RN",
-     "cell": "109,110,111동"
+     "location": "109동3-4라인B1F16RN"
     },
     {
      "rnid": "HMSHA121",
-     "location": "110동1-2라인B1F32RN",
-     "cell": "109,110,111동"
+     "location": "110동1-2라인B1F32RN"
     },
     {
      "rnid": "HMSHA122",
-     "location": "110동3-4라인B1F32RN",
-     "cell": "109,110,111동"
+     "location": "110동3-4라인B1F32RN"
     },
     {
      "rnid": "HMSHA123",
-     "location": "111동1-2라인B1F32RN",
-     "cell": "109,110,111동"
+     "location": "111동1-2라인B1F32RN"
     },
     {
      "rnid": "HMSHA124",
-     "location": "111동3-4라인2F16RN",
-     "cell": "111,112동"
+     "location": "111동3-4라인2F16RN"
     },
     {
      "rnid": "HMSHA125",
-     "location": "111동3-4라인14F16RN",
-     "cell": "111,112동"
+     "location": "111동3-4라인14F16RN"
     },
     {
      "rnid": "HMSHA126",
-     "location": "111동5-6라인B1F32RN",
-     "cell": "111,112동"
+     "location": "111동5-6라인B1F32RN"
     },
     {
      "rnid": "HMSHA127",
-     "location": "112동1-2라인B1F32RN",
-     "cell": "111,112동"
+     "location": "112동1-2라인B1F32RN"
     },
     {
      "rnid": "HMSHA128",
-     "location": "112동3-4라인B1F32RN",
-     "cell": "112,113동"
+     "location": "112동3-4라인B1F32RN"
     },
     {
      "rnid": "HMSHA129",
-     "location": "113동1-2라인B1F32RN",
-     "cell": "112,113동"
+     "location": "113동1-2라인B1F32RN"
     },
     {
      "rnid": "HMSHA130",
-     "location": "113동3-4라인2F16RN",
-     "cell": "112,113동"
+     "location": "113동3-4라인2F16RN"
     },
     {
      "rnid": "HMSHA131",
-     "location": "113동3-4라인14F16RN",
-     "cell": "112,113동"
+     "location": "113동3-4라인14F16RN"
     },
     {
      "rnid": "HMSHA132",
      "location": "114동1-2라인B1F32RN",
-     "cell": "114,115동",
      "note": "장비연결용"
     },
     {
      "rnid": "HMSHA133",
-     "location": "114동3-4라인2F16RN",
-     "cell": "114,115동"
+     "location": "114동3-4라인2F16RN"
     },
     {
      "rnid": "HMSHA134",
-     "location": "114동3-4라인14F16RN",
-     "cell": "114,115동"
+     "location": "114동3-4라인14F16RN"
     },
     {
      "rnid": "HMSHA135",
-     "location": "115동1-2라인B1F16RN",
-     "cell": "114,115동"
+     "location": "115동1-2라인B1F16RN"
     },
     {
      "rnid": "HMSHA136",
@@ -3845,7 +3810,7 @@
     {
      "rnid": "HMSHAM03",
      "location": "MDF",
-     "cell": "1034105,106동",
+     "cell": "104,105,106동",
      "note": "마스터·장비연결용"
     },
     {
@@ -3891,7 +3856,7 @@
      "note": "마스터·장비연결용"
     }
    ],
-   "note": "OLS/국사 열 없음 · RN구분 슬레이브, RN용도구분 가입자용(표시한 행은 장비연결용/마스터) · 셀/동번호 원본 표기 '1034105,106동'(그대로 수록)"
+   "note": "OLS/국사 열 없음 · RN구분 슬레이브, RN용도구분 가입자용(표시한 행은 장비연결용/마스터) · 설치위치에 동이 있는 항목은 셀 표기를 생략하고, MDF 항목만 셀(동) 표기 유지"
   },
   {
    "id": "rnid-030",
