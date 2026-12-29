@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>RNID 수원 아이파크시티 1단지 · 390×844 검증 하네스</title>
+<style>html,body{margin:0;padding:0;background:#1c1c1c}#frame{display:block;width:390px;height:844px;border:0}</style>
+</head><body>
+<iframe id="frame" src="https://cks-sk.github.io/cgs-search-app/"></iframe>
+<script>
+window.__errs = [];
+const frame = document.getElementById('frame');
+function hook() {
+  try {
+    const w = frame.contentWindow;
+    if (w && !w.__cgsHooked) {
+      w.__cgsHooked = true;
+      w.addEventListener('error', (e) => window.__errs.push('error: ' + (e.message || e.type)));
+      w.addEventListener('unhandledrejection', (e) => window.__errs.push('rejection: ' + ((e.reason && e.reason.message) || e.reason)));
+      const orig = w.console.error;
+      w.console.error = function (...a) { window.__errs.push('console.error: ' + a.map(String).join(' ')); orig.apply(w.console, a); };
+    }
+  } catch (e) {}
+}
+setInterval(hook, 30);
+frame.addEventListener('load', hook);
+</script></body></html>
