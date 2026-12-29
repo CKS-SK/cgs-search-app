@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=430" />
+    <title>ㅊㄱㅅ 시작화면 검증 하네스</title>
+    <style>
+      html, body { margin: 0; padding: 0; background: #555; }
+      iframe { display: block; width: 390px; height: 844px; border: 0; background: #000; }
+    </style>
+  </head>
+  <body>
+    <iframe id="f" title="390x844"></iframe>
+    <script>
+      const f = document.getElementById('f')
+      const q = new URLSearchParams(location.search)
+      const mode = q.get('mode') || 'shot'
+      const c = q.get('c') || String(Date.now())
+      const errors = []
+      window.__errors = errors
+      window.__h = { mode, mounted: false }
+
+      f.addEventListener('load', () => {
+        try {
+          const w = f.contentWindow
+          w.addEventListener('error', (e) => errors.push('error: ' + (e.message || e.error)))
+          w.addEventListener('unhandledrejection', (e) => errors.push('rejection: ' + e.reason))
+          const oe = w.console.error
+          w.console.error = function (...a) {
+            errors.push('console.error: ' + a.map(String).join(' '))
+            return oe.apply(this, a)
+          }
+          const ow = w.console.warn
+          w.console.warn = function (...a) {
+            errors.push('console.warn: ' + a.map(String).join(' '))
+            return ow.apply(this, a)
+          }
+        } catch (e) {
+          errors.push('hook: ' + e)
+        }
+      })
+
+      function doc() { return f.contentDocument }
+      function snap() {
+        const d = doc()
+        if (!d) return { nodoc: true }
+        const sp = d.querySelector('.splash')
+        const logo = d.querySelector('.splash-logo')
+        const stage = d.querySelector('.splash-stage')
+        const r = logo ? logo.getBoundingClientRect() : null
+        const de = d.documentElement
+        return {
+          splash: !!sp,
+          leaving: sp ? sp.className : null,
+          flare: !!d.querySelector('.splash-flare'),
+          sub: !!d.querySelector('.splash-sub'),
+          stageChildren: stage ? stage.children.length : null,
+          logo: r
+            ? {
+                x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1),
+                cx: +(r.x + r.width / 2).toFixed(1), cy: +(r.y + r.height / 2).toFixed(1),
+                font: logo ? f.contentWindow.getComputedStyle(logo).font : null,
+                text: logo ? logo.textContent.trim() : null,
+              }
+            : null,
+          bodyClass: d.body ? d.body.className : null,
+          scrollW: de.scrollWidth,
+          clientW: de.clientWidth,
+          innerW: f.contentWindow.innerWidth,
+          innerH: f.contentWindow.innerHeight,
+        }
+      }
+      window.__snap = snap
+
+      if (mode === 'shot') {
+        f.src = './?splash=1&c=' + encodeURIComponent(c)
+        window.__h.t0 = performance.now()
+        const poll = () => {
+          const d = doc()
+          if (d && d.querySelector('.splash') && !window.__h.mounted) {
+            window.__h.mounted = true
+            window.__h.mountMs = Math.round(performance.now() - window.__h.t0)
+            const w = f.contentWindow
+            for (let i = 0; i < 30000; i++) w.clearTimeout(i)
+            const anims = d.getAnimations()
+            let n = 0
+            anims.forEach((a) => { try { a.pause(); a.currentTime = 600; n++ } catch (e) {} })
+            window.__h.paused = n
+            window.__h.frozen = true
+            window.__h.info = snap()
+            const chk = d.getAnimations().map((a) => a.animationName + '@' + Math.round(a.currentTime))
+            window.__h.anims = chk
+            return
+          }
+          requestAnimationFrame(poll)
+        }
+        requestAnimationFrame(poll)
+      } else if (mode === 'auto') {
+        f.src = './?splash=1&c=' + encodeURIComponent(c)
+        window.__h.t0 = performance.now()
+        window.__h.sawSplash = false
+        window.__h.sawLeaving = false
+        const poll = () => {
+          const d = doc()
+          if (d && d.body) {
+            const sp = d.querySelector('.splash')
+            if (sp && !window.__h.sawSplash) {
+              window.__h.sawSplash = true
+              window.__h.seenAt = Math.round(performance.now() - window.__h.t0)
+              window.__h.infoAtSeen = snap()
+            }
+            if (sp && /\bis-leaving\b/.test(sp.className) && !window.__h.sawLeaving) {
+              window.__h.sawLeaving = true
+              window.__h.leavingAt = Math.round(performance.now() - window.__h.t0)
+            }
+            if (window.__h.sawSplash && !sp && !window.__h.goneAt) {
+              window.__h.goneAt = Math.round(performance.now() - window.__h.t0)
+              window.__h.infoAfter = snap()
+            }
+          }
+          requestAnimationFrame(poll)
+        }
+        requestAnimationFrame(poll)
+      } else if (mode === 'tap') {
+        f.src = './?splash=1&c=' + encodeURIComponent(c)
+        window.__h.t0 = performance.now()
+        const poll = () => {
+          const d = doc()
+          if (d && d.querySelector('.splash') && !window.__h.mounted) {
+            window.__h.mounted = true
+            window.__h.mountMs = Math.round(performance.now() - window.__h.t0)
+            return
+          }
+          if (window.__h.mounted && !window.__h.tapped && performance.now() - window.__h.t0 - window.__h.mountMs > 350) {
+            window.__h.tapped = true
+            const sp = d.querySelector('.splash')
+            window.__h.beforeTap = snap()
+            sp.click()
+            window.__h.tapAt = Math.round(performance.now() - window.__h.t0)
+            setTimeout(() => {
+              window.__h.afterTap80 = snap()
+              setTimeout(() => {
+                window.__h.afterTap400 = snap()
+                window.__h.done = true
+              }, 320)
+            }, 80)
+            return
+          }
+          requestAnimationFrame(poll)
+        }
+        requestAnimationFrame(poll)
+      }
+    </script>
+  </body>
+</html>
