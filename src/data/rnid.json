@@ -4076,158 +4076,132 @@
     {
      "rnid": "KSPK0201",
      "type": "16",
-     "location": "201동B1",
-     "cell": "201동 1-4L"
+     "location": "201동 1-4L B1"
     },
     {
      "rnid": "KSPK0202",
      "type": "16",
-     "location": "202동B1",
-     "cell": "202동 1-4L"
+     "location": "202동 1-4L B1"
     },
     {
      "rnid": "KSPK0203",
      "type": "32",
-     "location": "203동B1",
-     "cell": "203동 1-4L"
+     "location": "203동 1-4L B1"
     },
     {
      "rnid": "KSPK0204",
      "type": "32",
-     "location": "204동B1",
-     "cell": "204동 1-4L"
+     "location": "204동 1-4L B1"
     },
     {
      "rnid": "KSPK0205",
      "type": "32",
-     "location": "205동B1",
-     "cell": "205동 1-4L"
+     "location": "205동 1-4L B1"
     },
     {
      "rnid": "KSPK0206",
      "type": "32",
-     "location": "206동B1",
-     "cell": "206동 1-4L"
+     "location": "206동 1-4L B1"
     },
     {
      "rnid": "KSPK0207",
      "type": "32",
-     "location": "207동B1",
-     "cell": "207동 1-4L"
+     "location": "207동 1-4L B1"
     },
     {
      "rnid": "KSPK0208",
      "type": "8",
-     "location": "208동B1",
-     "cell": "208동 1-4L"
+     "location": "208동 1-4L B1"
     },
     {
      "rnid": "KSPK0209",
      "type": "8",
-     "location": "209동B1",
-     "cell": "209동 1-4L"
+     "location": "209동 1-4L B1"
     },
     {
      "rnid": "KSPK0210",
      "type": "8",
-     "location": "210동B1",
-     "cell": "210동 1-4L"
+     "location": "210동 1-4L B1"
     },
     {
      "rnid": "KSPK0211",
      "type": "32",
-     "location": "211동B1",
-     "cell": "211동 1-4L"
+     "location": "211동 1-4L B1"
     },
     {
      "rnid": "KSPK0212",
      "type": "32",
-     "location": "212동B1",
-     "cell": "212동 1-4L"
+     "location": "212동 1-4L B1"
     },
     {
      "rnid": "KSPK0213",
      "type": "32",
-     "location": "213동B1",
-     "cell": "213동 1-4L"
+     "location": "213동 1-4L B1"
     },
     {
      "rnid": "KSPK0214",
      "type": "8",
-     "location": "214동B1",
-     "cell": "214동 1-4L"
+     "location": "214동 1-4L B1"
     },
     {
      "rnid": "KSPK0215",
      "type": "16",
-     "location": "215동B1",
-     "cell": "215동 1-4L"
+     "location": "215동 1-4L B1"
     },
     {
      "rnid": "KSPK0216",
      "type": "32",
-     "location": "216동B1",
-     "cell": "216동 1-4L"
+     "location": "216동 1-4L B1"
     },
     {
      "rnid": "KSPK0217",
      "type": "8",
-     "location": "217동B1",
-     "cell": "217동 1-4L"
+     "location": "217동 1-4L B1"
     },
     {
      "rnid": "KSPK0218",
      "type": "8",
-     "location": "218동B1",
-     "cell": "218동 1-4L"
+     "location": "218동 1-4L B1"
     },
     {
      "rnid": "KSPK0219",
      "type": "32",
-     "location": "219동B1",
-     "cell": "219동 1-4L"
+     "location": "219동 1-4L B1"
     },
     {
      "rnid": "KSPK0220",
      "type": "16",
-     "location": "220동B1",
-     "cell": "220동 1-4L"
+     "location": "220동 1-4L B1"
     },
     {
      "rnid": "KSPK0221",
      "type": "16",
-     "location": "221동B1",
-     "cell": "221동 1-4L"
+     "location": "221동 1-4L B1"
     },
     {
      "rnid": "KSPK0222",
      "type": "32",
-     "location": "222동B1",
-     "cell": "222동 1-4L"
+     "location": "222동 1-4L B1"
     },
     {
      "rnid": "KSPK0223",
      "type": "16",
-     "location": "223동B1",
-     "cell": "223동 1-4L"
+     "location": "223동 1-4L B1"
     },
     {
      "rnid": "KSPK0224",
      "type": "8",
-     "location": "224동B1",
-     "cell": "224동 1-4L"
+     "location": "224동 1-4L B1"
     },
     {
      "rnid": "KSPK0225",
      "type": "16",
-     "location": "225동B1",
-     "cell": "225동 1-4L"
+     "location": "225동 1-4L B1"
     },
     {
      "rnid": "KSPK0226",
      "type": "32",
-     "location": "226동B1",
-     "cell": "226동 1-4L"
+     "location": "226동 1-4L B1"
     }
    ]
   },
@@ -4249,27 +4223,27 @@
    "entries": [
     {
      "rnid": "KSPK0301",
-     "location": "지하1층"
+     "location": "301동 지하1층"
     },
     {
      "rnid": "KSPK0302",
-     "location": "지하1층"
+     "location": "302동 지하1층"
     },
     {
      "rnid": "KSPK0303",
-     "location": "지하1층"
+     "location": "303동 지하1층"
     },
     {
      "rnid": "KSPK0304",
-     "location": "지하1층"
+     "location": "304동 지하1층"
     },
     {
      "rnid": "KSPK0305",
-     "location": "지하1층"
+     "location": "305동 지하1층"
     },
     {
      "rnid": "KSPK0306",
-     "location": "지하1층"
+     "location": "306동 지하1층"
     },
     {
      "rnid": "KSPK0307",
@@ -4277,35 +4251,35 @@
     },
     {
      "rnid": "KSPK0308",
-     "location": "지하1층"
+     "location": "308동 지하1층"
     },
     {
      "rnid": "KSPK0309",
-     "location": "지하1층"
+     "location": "309동 지하1층"
     },
     {
      "rnid": "KSPK0310",
-     "location": "지하1층"
+     "location": "310동 지하1층"
     },
     {
      "rnid": "KSPK0311",
-     "location": "지하1층"
+     "location": "311동 지하1층"
     },
     {
      "rnid": "KSPK0312",
-     "location": "지하1층"
+     "location": "312동 지하1층"
     },
     {
      "rnid": "KSPK0313",
-     "location": "지하1층"
+     "location": "313동 지하1층"
     },
     {
      "rnid": "KSPK0314",
-     "location": "지하1층"
+     "location": "314동 지하1층"
     },
     {
      "rnid": "KSPK0315",
-     "location": "지하1층"
+     "location": "315동 지하1층"
     }
    ],
    "note": "OLT TID가 칸 너비에 잘림(원본 표시 그대로) · RN구분 슬레이브"
@@ -11614,6 +11588,579 @@
     }
    ],
    "note": "OLT TID 2종 — 101~110동은 STX칸1차_V5848G, 111~113동은 STX칸2차_V5812G · 셀 칸은 OLT Port 값"
+  },
+  {
+   "id": "rnid-090",
+   "name": "연꽃마을 풍림",
+   "group": "정자동",
+   "aliases": [
+    "연꽃마을풍림",
+    "연꽃풍림",
+    "연꽃마을",
+    "정자연꽃마을풍림",
+    "ㅇㄲㅁㅇ",
+    "ㅇㄲㅁㅇㅍㄹ",
+    "ㅍㄹ"
+   ],
+   "oltTids": [],
+   "entries": [
+    {
+     "rnid": "IJYC0009",
+     "location": "MDF"
+    },
+    {
+     "rnid": "IJYC0110",
+     "location": "411동 1-2라인 2층(1-3F)"
+    },
+    {
+     "rnid": "IJYC0120",
+     "location": "411동 1-2라인 5층(4~6F)"
+    },
+    {
+     "rnid": "IJYC0130",
+     "location": "411동 1-2라인 8층(7~9F)"
+    },
+    {
+     "rnid": "IJYC0140",
+     "location": "411동 1-2라인 11층(10~12F)"
+    },
+    {
+     "rnid": "IJYC0150",
+     "location": "411동 1-2라인 14층(13~15F)"
+    },
+    {
+     "rnid": "IJYC0160",
+     "location": "411동 1-2라인 17층(16~18F)"
+    },
+    {
+     "rnid": "IJYC0170",
+     "location": "411동 1-2라인 20층(19~21F)"
+    },
+    {
+     "rnid": "IJYC0180",
+     "location": "411동 3-4라인 2층"
+    },
+    {
+     "rnid": "IJYC0190",
+     "location": "411동 3-4라인 5층"
+    },
+    {
+     "rnid": "IJYC0200",
+     "location": "411동 3-4라인 8층"
+    },
+    {
+     "rnid": "IJYC0210",
+     "location": "411동 3-4라인 11층"
+    },
+    {
+     "rnid": "IJYC0220",
+     "location": "411동 3-4라인 14층"
+    },
+    {
+     "rnid": "IJYC0230",
+     "location": "411동 3-4라인 17층"
+    },
+    {
+     "rnid": "IJYC0240",
+     "location": "411동 3-4라인 19층"
+    },
+    {
+     "rnid": "IJYC0250",
+     "location": "412동 1-2라인 2층"
+    },
+    {
+     "rnid": "IJYC0260",
+     "location": "412동 1-2라인 5층"
+    },
+    {
+     "rnid": "IJYC0270",
+     "location": "412동 1-2라인 8층"
+    },
+    {
+     "rnid": "IJYC0280",
+     "location": "412동 1-2라인 11층"
+    },
+    {
+     "rnid": "IJYC0290",
+     "location": "412동 1-2라인 14층"
+    },
+    {
+     "rnid": "IJYC0300",
+     "location": "412동 1-2라인 17층"
+    },
+    {
+     "rnid": "IJYC0310",
+     "location": "412동 3-4라인 2층"
+    },
+    {
+     "rnid": "IJYC0320",
+     "location": "412동 3-4라인 5층"
+    },
+    {
+     "rnid": "IJYC0330",
+     "location": "412동 3-4라인 8층"
+    },
+    {
+     "rnid": "IJYC0340",
+     "location": "412동 3-4라인 11층"
+    },
+    {
+     "rnid": "IJYC0350",
+     "location": "412동 3-4라인 14층"
+    },
+    {
+     "rnid": "IJYC0360",
+     "location": "412동 3-4라인 17층"
+    },
+    {
+     "rnid": "IJYC0370",
+     "location": "412동 3-4라인 19층"
+    },
+    {
+     "rnid": "IJYC0380",
+     "location": "412동 5-6라인 2층"
+    },
+    {
+     "rnid": "IJYC0390",
+     "location": "412동 5-6라인 5층"
+    },
+    {
+     "rnid": "IJYC0400",
+     "location": "412동 5-6라인 8층"
+    },
+    {
+     "rnid": "IJYC0410",
+     "location": "412동 5-6라인 11층"
+    },
+    {
+     "rnid": "IJYC0420",
+     "location": "412동 5-6라인 14층"
+    },
+    {
+     "rnid": "IJYC0430",
+     "location": "412동 5-6라인 17층"
+    },
+    {
+     "rnid": "IJYC0440",
+     "location": "412동 5-6라인 20층"
+    },
+    {
+     "rnid": "IJYC0450",
+     "location": "413동 1-2라인 2층"
+    },
+    {
+     "rnid": "IJYC0460",
+     "location": "413동 1-2라인 5층"
+    },
+    {
+     "rnid": "IJYC0470",
+     "location": "413동 1-2라인 8층"
+    },
+    {
+     "rnid": "IJYC0480",
+     "location": "413동 1-2라인 11층"
+    },
+    {
+     "rnid": "IJYC0490",
+     "location": "413동 1-2라인 14층"
+    },
+    {
+     "rnid": "IJYC0500",
+     "location": "413동 1-2라인 17층"
+    },
+    {
+     "rnid": "IJYC0510",
+     "location": "413동 3-4라인 2층"
+    },
+    {
+     "rnid": "IJYC0520",
+     "location": "413동 3-4라인 5층"
+    },
+    {
+     "rnid": "IJYC0530",
+     "location": "413동 3-4라인 8층"
+    },
+    {
+     "rnid": "IJYC0540",
+     "location": "413동 3-4라인 11층"
+    },
+    {
+     "rnid": "IJYC0550",
+     "location": "413동 3-4라인 14층"
+    },
+    {
+     "rnid": "IJYC0560",
+     "location": "413동 1-2라인 16층"
+    },
+    {
+     "rnid": "IJYC0570",
+     "location": "414동 1-2라인 2층"
+    },
+    {
+     "rnid": "IJYC0580",
+     "location": "414동 1-2라인 5층"
+    },
+    {
+     "rnid": "IJYC0590",
+     "location": "414동 1-2라인 8층"
+    },
+    {
+     "rnid": "IJYC0600",
+     "location": "414동 1-2라인 11층"
+    },
+    {
+     "rnid": "IJYC0610",
+     "location": "414동 1-2라인 14층"
+    },
+    {
+     "rnid": "IJYC0620",
+     "location": "414동 1-2라인 17층"
+    },
+    {
+     "rnid": "IJYC0630",
+     "location": "414동 3-4라인 2층"
+    },
+    {
+     "rnid": "IJYC0640",
+     "location": "414동 3-4라인 5층"
+    },
+    {
+     "rnid": "IJYC0650",
+     "location": "414동 3-4라인 8층"
+    },
+    {
+     "rnid": "IJYC0660",
+     "location": "414동 3-4라인 11층"
+    },
+    {
+     "rnid": "IJYC0670",
+     "location": "414동 3-4라인 14층"
+    },
+    {
+     "rnid": "IJYC0680",
+     "location": "414동 3-4라인 17층"
+    },
+    {
+     "rnid": "IJYC0690",
+     "location": "414동 3-4라인 19층"
+    },
+    {
+     "rnid": "IJYC0700",
+     "location": "414동 5-6라인 2층"
+    },
+    {
+     "rnid": "IJYC0710",
+     "location": "414동 5-6라인 5층"
+    },
+    {
+     "rnid": "IJYC0720",
+     "location": "414동 5-6라인 8층"
+    },
+    {
+     "rnid": "IJYC0730",
+     "location": "414동 5-6라인 11층"
+    },
+    {
+     "rnid": "IJYC0740",
+     "location": "414동 5-6라인 14층"
+    },
+    {
+     "rnid": "IJYC0750",
+     "location": "414동 5-6라인 17층"
+    },
+    {
+     "rnid": "IJYC0760",
+     "location": "414동 5-6라인 20층"
+    },
+    {
+     "rnid": "IJYC0770",
+     "location": "415동 1-2라인 2층"
+    },
+    {
+     "rnid": "IJYC0780",
+     "location": "415동 1-2라인 5층"
+    },
+    {
+     "rnid": "IJYC0790",
+     "location": "415동 1-2라인 8층"
+    },
+    {
+     "rnid": "IJYC0800",
+     "location": "415동 1-2라인 11층"
+    },
+    {
+     "rnid": "IJYC0810",
+     "location": "415동 1-2라인 14층"
+    },
+    {
+     "rnid": "IJYC0820",
+     "location": "415동 1-2라인 17층"
+    },
+    {
+     "rnid": "IJYC0830",
+     "location": "415동 1-2라인 19층"
+    },
+    {
+     "rnid": "IJYC0840",
+     "location": "415동 3-4라인 2층"
+    },
+    {
+     "rnid": "IJYC0850",
+     "location": "415동 3-4라인 5층"
+    },
+    {
+     "rnid": "IJYC0860",
+     "location": "415동 3-4라인 8층"
+    },
+    {
+     "rnid": "IJYC0870",
+     "location": "415동 3-4라인 11층"
+    },
+    {
+     "rnid": "IJYC0880",
+     "location": "415동 3-4라인 14층"
+    },
+    {
+     "rnid": "IJYC0890",
+     "location": "415동 3-4라인 17층"
+    },
+    {
+     "rnid": "IJYC0900",
+     "location": "415동 3-4라인 20층"
+    },
+    {
+     "rnid": "IJYC0910",
+     "location": "416동 1-2라인 2층"
+    },
+    {
+     "rnid": "IJYC0920",
+     "location": "416동 1-2라인 5층"
+    },
+    {
+     "rnid": "IJYC0930",
+     "location": "416동 1-2라인 8층"
+    },
+    {
+     "rnid": "IJYC0940",
+     "location": "416동 1-2라인 11층"
+    },
+    {
+     "rnid": "IJYC0950",
+     "location": "416동 1-2라인 14층"
+    },
+    {
+     "rnid": "IJYC0960",
+     "location": "416동 1-2라인 16층"
+    },
+    {
+     "rnid": "IJYC0970",
+     "location": "416동 3-4라인 2층"
+    },
+    {
+     "rnid": "IJYC0980",
+     "location": "416동 3-4라인 5층"
+    },
+    {
+     "rnid": "IJYC0990",
+     "location": "416동 3-4라인 8층"
+    },
+    {
+     "rnid": "IJYC1000",
+     "location": "416동 3-4라인 11층"
+    },
+    {
+     "rnid": "IJYC1110",
+     "location": "416동 3-4라인 14층"
+    },
+    {
+     "rnid": "IJYC1120",
+     "location": "416동 3-4라인 17층"
+    },
+    {
+     "rnid": "IJYC1130",
+     "location": "417동 1-2라인 2층"
+    },
+    {
+     "rnid": "IJYC1140",
+     "location": "417동 1-2라인 5층"
+    },
+    {
+     "rnid": "IJYC1150",
+     "location": "417동 1-2라인 8층"
+    },
+    {
+     "rnid": "IJYC1160",
+     "location": "417동 1-2라인 11층"
+    },
+    {
+     "rnid": "IJYC1170",
+     "location": "417동 1-2라인 14층"
+    },
+    {
+     "rnid": "IJYC1180",
+     "location": "417동 1-2라인 17층"
+    },
+    {
+     "rnid": "IJYC1190",
+     "location": "417동 3-4라인 2층"
+    },
+    {
+     "rnid": "IJYC1200",
+     "location": "417동 3-4라인 5층"
+    },
+    {
+     "rnid": "IJYC1210",
+     "location": "417동 3-4라인 8층"
+    },
+    {
+     "rnid": "IJYC1220",
+     "location": "417동 3-4라인 11층"
+    },
+    {
+     "rnid": "IJYC1230",
+     "location": "417동 3-4라인 14층"
+    },
+    {
+     "rnid": "IJYC1240",
+     "location": "417동 3-4라인 17층"
+    },
+    {
+     "rnid": "IJYC1250",
+     "location": "417동 3-4라인 19층"
+    },
+    {
+     "rnid": "IJYC1260",
+     "location": "417동 5-6라인 2층"
+    },
+    {
+     "rnid": "IJYC1270",
+     "location": "417동 5-6라인 5층"
+    },
+    {
+     "rnid": "IJYC1280",
+     "location": "417동 5-6라인 8층"
+    },
+    {
+     "rnid": "IJYC1290",
+     "location": "417동 5-6라인 11층"
+    },
+    {
+     "rnid": "IJYC1300",
+     "location": "417동 5-6라인 14층"
+    },
+    {
+     "rnid": "IJYC1310",
+     "location": "417동 5-6라인 17층"
+    },
+    {
+     "rnid": "IJYC1320",
+     "location": "417동 5-6라인 2층"
+    },
+    {
+     "rnid": "IJYC1330",
+     "location": "418동 1-2라인 2층"
+    },
+    {
+     "rnid": "IJYC1340",
+     "location": "418동 1-2라인 5층"
+    },
+    {
+     "rnid": "IJYC1350",
+     "location": "418동 1-2라인 8층"
+    },
+    {
+     "rnid": "IJYC1360",
+     "location": "418동 1-2라인 11층"
+    },
+    {
+     "rnid": "IJYC1370",
+     "location": "418동 1-2라인 14층"
+    },
+    {
+     "rnid": "IJYC1380",
+     "location": "418동 1-2라인 17층"
+    },
+    {
+     "rnid": "IJYC1390",
+     "location": "418동 3-4라인 2층"
+    },
+    {
+     "rnid": "IJYC1400",
+     "location": "418동 3-4라인 5층"
+    },
+    {
+     "rnid": "IJYC1410",
+     "location": "418동 3-4라인 8층"
+    },
+    {
+     "rnid": "IJYC1420",
+     "location": "418동 3-4라인 11층"
+    },
+    {
+     "rnid": "IJYC1430",
+     "location": "418동 3-4라인 14층"
+    },
+    {
+     "rnid": "IJYC1440",
+     "location": "418동 3-4라인 17층"
+    },
+    {
+     "rnid": "IJYC1450",
+     "location": "418동 3-4라인 19층"
+    },
+    {
+     "rnid": "IJYC1460",
+     "location": "419동 1-2라인 2층"
+    },
+    {
+     "rnid": "IJYC1470",
+     "location": "419동 1-2라인 5층"
+    },
+    {
+     "rnid": "IJYC1480",
+     "location": "419동 1-2라인 8층"
+    },
+    {
+     "rnid": "IJYC1490",
+     "location": "419동 1-2라인 11층"
+    },
+    {
+     "rnid": "IJYC1500",
+     "location": "419동 1-2라인 14층"
+    },
+    {
+     "rnid": "IJYC1510",
+     "location": "419동 1-2라인 16층"
+    },
+    {
+     "rnid": "IJYC1520",
+     "location": "419동 3-4라인 2층"
+    },
+    {
+     "rnid": "IJYC1530",
+     "location": "419동 3-4라인 5층"
+    },
+    {
+     "rnid": "IJYC1540",
+     "location": "419동 3-4라인 8층"
+    },
+    {
+     "rnid": "IJYC1550",
+     "location": "419동 3-4라인 11층"
+    },
+    {
+     "rnid": "IJYC1560",
+     "location": "419동 3-4라인 14층"
+    },
+    {
+     "rnid": "IJYC1570",
+     "location": "419동 3-4라인 17층"
+    },
+    {
+     "rnid": "IJYC1580",
+     "location": "419동 3-4라인 19층"
+    }
+   ]
   }
  ]
 }
