@@ -15,6 +15,8 @@ import { logSearchEvent } from './searchLog'
  *   아파트 이름·지역·별칭·OLT TID 뿐 아니라 RN ID 코드, 설치위치·동, 셀/포트까지 한 번에 찾습니다.
  *   (예: "휴먼시아", "호매실 7", "ㅎㅁㅅ", "ㅇㅇㅍㅋ", "ㅎㅁㅅ22", "IHG20110", "101동", "권선")
  * - 항목의 동·설치위치(또는 RN ID 코드)를 누르면 RN ID 를 클립보드에 복사하고 토스트로 알려 줍니다.
+ * - 설치위치의 동(1301동, 101,102동, A동, 각동 등)은 파란 배지(.rnid-dong)로 크게 강조하고,
+ *   나머지 라인·층수·TPS실 등은 작은 보조 글씨(.rnid-entry-sub)로 낮춰 동이 한눈에 띄게 합니다.
  * - RN ID 가 많으면 12개까지 보이고 "+N개 더" 로 펼칩니다. 뒤로가기로 먼저 접힙니다.
  */
 
@@ -131,6 +133,41 @@ function highlight(text, tokens) {
     .map((part, index) => (part && tester.test(part) ? <mark key={index}>{part}</mark> : part))
 }
 
+/**
+ * 설치위치에서 `동` 토큰 — 1301동, 101,102,103동, 101~103동, A동, 각동 등.
+ * rnid.json 의 location·cell 1,979건 표기를 모두 이 패턴으로 잡습니다.
+ */
+const DONG_TOKEN = /([A-Za-z]?\d+(?:\s*[~,\-]\s*\d+)*동|[A-Za-z]동|각동)/g
+
+/** 설치위치 문자열을 동 부분과 나머지 부분으로 나눕니다. */
+function splitLocationDong(text) {
+  const source = String(text || '')
+  if (!source.includes('동')) return { hasDong: false, parts: [{ text: source, dong: false }] }
+  const parts = []
+  source.split(DONG_TOKEN).forEach((piece, index) => {
+    if (!piece) return
+    parts.push({ text: piece, dong: index % 2 === 1 })
+  })
+  return { hasDong: parts.some((part) => part.dong), parts }
+}
+
+/** 동은 파란 배지로, 나머지는 작은 보조 글씨로 그립니다. 동이 없는 항목은 원래 글씨 그대로입니다. */
+function renderLocationMeta(text, tokens) {
+  const { hasDong, parts } = splitLocationDong(text)
+  if (!hasDong) return highlight(text, tokens)
+  return parts.map((part, index) =>
+    part.dong ? (
+      <span key={index} className={part.text.length >= 7 ? 'rnid-dong rnid-dong-long' : 'rnid-dong'}>
+        {highlight(part.text, tokens)}
+      </span>
+    ) : (
+      <span key={index} className="rnid-entry-sub">
+        {highlight(part.text, tokens)}
+      </span>
+    )
+  )
+}
+
 /* ------------------------------------------------------------- 아이콘 */
 
 const SearchIcon = () => (
@@ -232,7 +269,7 @@ function RnidCard({ item, entries, filtered, tokens, onCopy, isFavorite, onToggl
               onClick={() => onCopy(entry.rnid, 'RN ID')}
               aria-label={`RN ID ${entry.rnid} 복사${entry.location ? ` (${entry.location})` : ''}`}
             >
-              {meta ? <span className="rnid-entry-loc">{highlight(meta, tokens)}</span> : null}
+              {meta ? <span className="rnid-entry-loc">{renderLocationMeta(meta, tokens)}</span> : null}
               <span className="rnid-entry-line">
                 <span className={meta ? 'rnid-code' : 'rnid-code rnid-code-primary'}>{entry.rnid}</span>
                 {entry.type ? <span className="rnid-type">{entry.type}RN</span> : null}

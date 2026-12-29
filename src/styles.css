@@ -3434,12 +3434,53 @@ mark {
 }
 
 .rnid-entry-loc {
+  display: block;
   font-size: 13.5px;
   font-weight: 800;
   line-height: 1.28;
   color: var(--navy-900);
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+
+/* 동(1301동, 101,102동, A동 등) — 항목에서 가장 먼저 눈에 들어오는 파란 배지 */
+.rnid-dong {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 6px 2px;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  background: #e0ecff;
+  color: #1d4ed8;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  vertical-align: baseline;
+  box-shadow: 0 1px 0 rgba(29, 78, 216, 0.12);
+}
+
+/* 101,102,103동처럼 긴 동 표기는 카드 두 열 안에 들어가도록 조금 줄입니다 */
+.rnid-dong-long {
+  padding: 1px 5px 2px;
+  font-size: 13px;
+  letter-spacing: -0.03em;
+}
+
+/* 동을 뺀 라인·층수·TPS실 등 — 작고 차분하게 둬 동과 대비를 줍니다 */
+.rnid-entry-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #475569;
+}
+
+.rnid-entry-loc .rnid-dong mark,
+.rnid-entry-loc .rnid-entry-sub mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: #fde68a;
+  color: inherit;
 }
 
 .rnid-code {
@@ -3548,6 +3589,23 @@ mark {
 
   .rnid-code {
     color: #cbd5e1;
+  }
+
+  .rnid-dong {
+    border-color: rgba(96, 165, 250, 0.45);
+    background: rgba(59, 130, 246, 0.22);
+    color: #93c5fd;
+    box-shadow: none;
+  }
+
+  .rnid-entry-sub {
+    color: #94a3b8;
+  }
+
+  .rnid-entry-loc .rnid-dong mark,
+  .rnid-entry-loc .rnid-entry-sub mark {
+    background: #fde68a;
+    color: #0b192e;
   }
 
   .rnid-count-pill,
