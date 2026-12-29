@@ -9147,29 +9147,25 @@
     {
      "rnid": "GUSK0312",
      "type": "32",
-     "location": "1동 지하1층",
-     "cell": "1-4동 커버 1-3L",
+     "location": "1동 1-3L 지하1층",
      "oltPort": "031-00001"
     },
     {
      "rnid": "GUSK0313",
      "type": "32",
-     "location": "2동 지하1층",
-     "cell": "1-4동 커버 1-3L",
+     "location": "2동 1-3L 지하1층",
      "oltPort": "031-00001"
     },
     {
      "rnid": "GUSK0314",
      "type": "32",
-     "location": "3동 지하1층",
-     "cell": "1-4동 커버 1-3L",
+     "location": "3동 1-3L 지하1층",
      "oltPort": "031-00001"
     },
     {
      "rnid": "GUSK0315",
      "type": "16",
-     "location": "4동 1-3 지하1층",
-     "cell": "1-4동 커버 1-3L",
+     "location": "4동 1-3L 지하1층",
      "oltPort": "031-00001"
     },
     {
