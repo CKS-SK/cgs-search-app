@@ -11,16 +11,33 @@ window.addEventListener('error', function (e) { window.__pushError('top error: '
 
 var f = document.getElementById('app');
 var w = null;
-var pendingFreeze = 600;   /* 첫 로드: 0.6s 시점에 멈춰서 캡처 */
-var pendingProbe = false;
-var pendingClickMs = null;
+var pending = { freezeMs: 600, probe: false, clickMs: null };
+
+function clearAppTimers() {
+  for (var i = 1; i < 6000; i++) { try { w.clearTimeout(i); w.clearInterval(i); } catch (e) {} }
+}
 
 function freezeAt(ms) {
   var d = w.document;
   var anims = d.getAnimations();
   anims.forEach(function (a) { try { a.pause(); a.currentTime = ms; } catch (e) {} });
-  for (var i = 1; i < 5000; i++) { try { w.clearTimeout(i); w.clearInterval(i); } catch (e) {} }
+  clearAppTimers();
   return anims.length;
+}
+
+/* .splash 가 DOM 에 나타나면 곧바로 지정 시점(ms)에 멈춥니다 */
+function freezeWhenReady(ms) {
+  var poll = setInterval(function () {
+    var d, sp;
+    try { d = w.document; sp = d.querySelector('.splash'); } catch (e) { clearInterval(poll); return; }
+    if (!sp) return;
+    clearInterval(poll);
+    window.__frozenAnims = freezeAt(ms);
+    window.__freezeRec = { cls: sp.className, ms: ms };
+    /* 멈춘 뒤 뒤늦게 생기는 타이머도 계속 지워 화면을 고정합니다 */
+    var clr = setInterval(clearAppTimers, 20);
+    setTimeout(function () { clearInterval(clr); }, 4000);
+  }, 4);
 }
 
 function startProbe() {
@@ -40,13 +57,22 @@ function startProbe() {
   setTimeout(function () { clearInterval(iv); }, 6000);
 }
 
-window.__nav = function (url, freezeMs, probe, clickMs) {
-  pendingFreeze = freezeMs || 0;
-  pendingProbe = !!probe;
-  pendingClickMs = clickMs == null ? null : clickMs;
+window.__nav = function (url, opts) {
+  opts = opts || {};
+  pending = { freezeMs: opts.freezeMs || 0, probe: !!opts.probe, clickMs: opts.clickMs == null ? null : opts.clickMs };
   window.__probeRec = null;
   window.__clickRec = null;
+  window.__freezeRec = null;
+  window.__frozenAnims = null;
   f.src = url;
+};
+
+/* 같은 탭 저장소(sessionStorage) 초기화 — 일반 URL 첫 방문 테스트용 */
+window.__clearSeen = function () {
+  try { w.sessionStorage.removeItem('cgs_splash_seen_v1'); return true; } catch (e) { return String(e); }
+};
+window.__seen = function () {
+  try { return w.sessionStorage.getItem('cgs_splash_seen_v1'); } catch (e) { return String(e); }
 };
 
 f.addEventListener('load', function () {
@@ -63,10 +89,10 @@ f.addEventListener('load', function () {
     box.textContent = 'errors: ' + window.__errors.length + ' (attached)';
   } catch (err) { window.__pushError('attach: ' + err); }
 
-  if (pendingFreeze) { try { window.__frozenAnims = freezeAt(pendingFreeze); } catch (e) { window.__pushError('freeze: ' + e); } pendingFreeze = 0; }
-  if (pendingProbe) { startProbe(); pendingProbe = false; }
-  if (pendingClickMs != null) {
-    var ms = pendingClickMs; pendingClickMs = null;
+  var cfg = pending; pending = { freezeMs: 0, probe: false, clickMs: null };
+  if (cfg.freezeMs) freezeWhenReady(cfg.freezeMs);
+  if (cfg.probe) startProbe();
+  if (cfg.clickMs != null) {
     setTimeout(function () {
       var rec = window.__clickRec = { at: Math.round(w.performance.now()), found: false };
       var sp = w.document.querySelector('.splash');
@@ -77,7 +103,7 @@ f.addEventListener('load', function () {
         rec.gone = !w.document.querySelector('.splash');
         rec.bodyLocked = w.document.body.classList.contains('splash-open');
       }, 80);
-    }, ms);
+    }, cfg.clickMs);
   }
 });
 </script></body></html>
