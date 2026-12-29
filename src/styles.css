@@ -4459,7 +4459,7 @@ body.splash-open {
   pointer-events: none;
 }
 
-/* 로고 · 수평 플레어 · 서브 라벨 */
+/* 로고 — 가로줄(플레어)과 서브 라벨은 뺐고, 로고 중심은 예전 빛줄기 중심(48.5%) 그대로 둡니다 */
 .splash-stage {
   position: absolute;
   inset: 0;
@@ -4468,6 +4468,7 @@ body.splash-open {
   align-items: center;
   justify-content: center;
   padding-top: 3.2vh;
+  padding-bottom: 54.9px;
   pointer-events: none;
 }
 
@@ -4523,40 +4524,6 @@ body.splash-open {
     0 0 54px rgba(59, 130, 246, 0.5),
     0 0 110px rgba(37, 99, 235, 0.4);
   white-space: nowrap;
-}
-
-/* 얇은 수평 아이스블루 플레어 */
-.splash-flare {
-  width: clamp(180px, 50.6vw, 300px);
-  height: 2px;
-  margin-top: 24px;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    rgba(96, 165, 250, 0) 0%,
-    rgba(120, 175, 240, 0.3) 18%,
-    rgba(176, 212, 248, 0.62) 50%,
-    rgba(120, 175, 240, 0.3) 82%,
-    rgba(96, 165, 250, 0) 100%
-  );
-  box-shadow:
-    0 0 8px rgba(96, 165, 250, 0.28),
-    0 0 18px rgba(59, 130, 246, 0.18);
-  animation: splashFlareIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
-}
-
-/* "자 료 검 색" 서브 라벨 */
-.splash-sub {
-  margin: 10px 0 0;
-  font-family: 'CgsSplash', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR',
-    system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: 0.19em;
-  color: #b6cdea;
-  text-shadow: 0 0 10px rgba(96, 165, 250, 0.4);
-  animation: splashSubIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
 }
 
 @keyframes splashOut {
@@ -4630,28 +4597,6 @@ body.splash-open {
   }
 }
 
-@keyframes splashFlareIn {
-  0% {
-    opacity: 0;
-    transform: scaleX(0.15);
-  }
-  100% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
-
-@keyframes splashSubIn {
-  0% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* 움직임 줄이기 설정: 확대·확산 없이 0.35s 페이드만 하고 종료 */
 @media (prefers-reduced-motion: reduce) {
   .splash {
@@ -4662,9 +4607,7 @@ body.splash-open {
   .splash-beams,
   .splash-halo,
   .splash-zoom,
-  .splash-logo-in,
-  .splash-flare,
-  .splash-sub {
+  .splash-logo-in {
     animation: none !important;
   }
 }

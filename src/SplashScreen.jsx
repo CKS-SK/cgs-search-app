@@ -142,10 +142,6 @@ export default function SplashScreen({ onDone }) {
             </div>
           </div>
         </div>
-        <div className="splash-flare" aria-hidden="true" />
-        <p className="splash-sub" aria-hidden="true">
-          자료검색
-        </p>
       </div>
     </div>
   )
