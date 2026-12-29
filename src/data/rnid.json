@@ -952,163 +952,131 @@
    "entries": [
     {
      "rnid": "HMS13011",
-     "location": "1301동 1-2L 12F",
-     "cell": "1301,1302"
+     "location": "1301동 1-2L 12F"
     },
     {
      "rnid": "HMS13012",
-     "location": "1301동 3-4L 12F",
-     "cell": "1301,1302"
+     "location": "1301동 3-4L 12F"
     },
     {
      "rnid": "HMS13021",
-     "location": "1302동 1-2L 12F",
-     "cell": "1301,1302"
+     "location": "1302동 1-2L 12F"
     },
     {
      "rnid": "HMS13022",
-     "location": "1302동 3-4L 12F",
-     "cell": "1301,1302"
+     "location": "1302동 3-4L 12F"
     },
     {
      "rnid": "HMS13031",
-     "location": "1303동 1-3L 12F",
-     "cell": "1303,1304"
+     "location": "1303동 1-3L 12F"
     },
     {
      "rnid": "HMS13032",
-     "location": "1303동 4-5L 12F",
-     "cell": "1303,1304"
+     "location": "1303동 4-5L 12F"
     },
     {
      "rnid": "HMS13033",
-     "location": "1303동 1-3L 12F",
-     "cell": "1314,1315,1303"
+     "location": "1303동 1-3L 12F"
     },
     {
      "rnid": "HMS13041",
-     "location": "1304동 1-2L 12F",
-     "cell": "1303,1304"
+     "location": "1304동 1-2L 12F"
     },
     {
      "rnid": "HMS13042",
-     "location": "1304동 3-4L 12F",
-     "cell": "1303,1304"
+     "location": "1304동 3-4L 12F"
     },
     {
      "rnid": "HMS13051",
-     "location": "1305동 1-2L 12F",
-     "cell": "1305,1306"
+     "location": "1305동 1-2L 12F"
     },
     {
      "rnid": "HMS13052",
-     "location": "1305동 3-4L 12F",
-     "cell": "1305,1306"
+     "location": "1305동 3-4L 12F"
     },
     {
      "rnid": "HMS13061",
-     "location": "1306동 1-2L 12F",
-     "cell": "1305,1306"
+     "location": "1306동 1-2L 12F"
     },
     {
      "rnid": "HMS13062",
-     "location": "1306동 3-4L 12F",
-     "cell": "1305,1306"
+     "location": "1306동 3-4L 12F"
     },
     {
      "rnid": "HMS13071",
-     "location": "1307동 1-2L 12F",
-     "cell": "1307,1308"
+     "location": "1307동 1-2L 12F"
     },
     {
      "rnid": "HMS13072",
-     "location": "1307동 3-4L 12F",
-     "cell": "1307,1308"
+     "location": "1307동 3-4L 12F"
     },
     {
      "rnid": "HMS13081",
-     "location": "1308동 1-2L 12F",
-     "cell": "1307,1308"
+     "location": "1308동 1-2L 12F"
     },
     {
      "rnid": "HMS13082",
-     "location": "1308동 3-4L 12F",
-     "cell": "1307,1308"
+     "location": "1308동 3-4L 12F"
     },
     {
      "rnid": "HMS13091",
-     "location": "1309동 1-2L 12F",
-     "cell": "1309,1310"
+     "location": "1309동 1-2L 12F"
     },
     {
      "rnid": "HMS13092",
-     "location": "1309동 3-4L 12F",
-     "cell": "1309,1310"
+     "location": "1309동 3-4L 12F"
     },
     {
      "rnid": "HMS13101",
-     "location": "1310동 1-2L 11F",
-     "cell": "1309,1310"
+     "location": "1310동 1-2L 11F"
     },
     {
      "rnid": "HMS13102",
-     "location": "1310동 3-4L 11F",
-     "cell": "1309,1310"
+     "location": "1310동 3-4L 11F"
     },
     {
      "rnid": "HMS13111",
-     "location": "1311동 1-2L 11F",
-     "cell": "1311,1312,1314"
+     "location": "1311동 1-2L 11F"
     },
     {
      "rnid": "HMS13112",
-     "location": "1311동 3-4L 11F",
-     "cell": "1311,1312,1314"
+     "location": "1311동 3-4L 11F"
     },
     {
      "rnid": "HMS13121",
-     "location": "1312동 3-4L 11F",
-     "cell": "1312,1313,1314"
+     "location": "1312동 3-4L 11F"
     },
     {
      "rnid": "HMS13122",
-     "location": "1312동 1-2L 11F",
-     "cell": "1311,1312,1314"
+     "location": "1312동 1-2L 11F"
     },
     {
      "rnid": "HMS13131",
-     "location": "1313동 1-2L 11F",
-     "cell": "1312,1313,1314"
+     "location": "1313동 1-2L 11F"
     },
     {
      "rnid": "HMS13132",
-     "location": "1313동 3-4L 11F",
-     "cell": "1312,1313,1314"
+     "location": "1313동 3-4L 11F"
     },
     {
      "rnid": "HMS13141",
-     "location": "1314동 1-3L 12F",
-     "cell": "1312,1313,1314"
+     "location": "1314동 1-3L 12F"
     },
     {
      "rnid": "HMS13142",
-     "location": "1314동 4-5L 12F",
-     "cell": "1314,1315,1303"
+     "location": "1314동 4-5L 12F"
     },
     {
      "rnid": "HMS13143",
-     "location": "1314동 1-3L 12F",
-     "cell": "1311,1312,1314"
+     "location": "1314동 1-3L 12F"
     },
     {
      "rnid": "HMS13151",
-     "location": "1315동 1-3L 12F",
-     "cell": "1314,1315,1303"
+     "location": "1315동 1-3L 12F"
     },
     {
      "rnid": "HMS13152",
-     "location": "1315동 4-5L 12F",
-     "cell": "1314,1315,1303"
+     "location": "1315동 4-5L 12F"
     }
    ]
   },
