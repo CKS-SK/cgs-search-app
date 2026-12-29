@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-27",
+ "updatedAt": "2026-12-29",
  "items": [
   {
    "id": "rnid-001",
@@ -3981,6 +3981,79 @@
      "rnid": "IHHY0250",
      "type": "32",
      "location": "106동 6-9라인 지하(16 RN2개)"
+    }
+   ]
+  },
+  {
+   "id": "rnid-089",
+   "name": "수원 아이파크시티 1단지",
+   "group": "권선동",
+   "aliases": [
+    "아이파크1단지",
+    "수원아이파크시티1단지",
+    "수원아이파크시티 1단지",
+    "수원 아이파크 시티 1단지",
+    "권선아이파크시티1단지",
+    "ㅇㅇㅍㅋ1",
+    "ㅇㅇㅍㅋ1단지"
+   ],
+   "oltTids": [],
+   "entries": [
+    {
+     "rnid": "KSPK0101",
+     "location": "101동 지하1층 PIT"
+    },
+    {
+     "rnid": "KSPK0102",
+     "location": "102동 지하1층 PIT"
+    },
+    {
+     "rnid": "KSPK0103",
+     "location": "103동 지하1층 PIT"
+    },
+    {
+     "rnid": "KSPK0104",
+     "location": "104동 지하1층 PIT"
+    },
+    {
+     "rnid": "KSPK0105",
+     "location": "105동 지하1층 PIT"
+    },
+    {
+     "rnid": "KSPK0106",
+     "location": "106동 지하1층 PIT"
+    },
+    {
+     "rnid": "KSPK0107",
+     "location": "107동 지하1층 PIT"
+    },
+    {
+     "rnid": "KSPK0108",
+     "location": "108동 지하1층 PIT"
+    },
+    {
+     "rnid": "KSPK0109",
+     "location": "109동 지하1층 PIT"
+    },
+    {
+     "rnid": "KSPK0110",
+     "location": "110동 지하1층 PIT"
+    },
+    {
+     "rnid": "KSPK0111",
+     "location": "104동 1-2L#2"
+    },
+    {
+     "rnid": "KSPK0112",
+     "location": "107동 지하1층 PIT#2"
+    },
+    {
+     "rnid": "KSPK0113",
+     "location": "MDF"
+    },
+    {
+     "rnid": "KSPK0114",
+     "location": "MDF"
     }
    ]
   },
