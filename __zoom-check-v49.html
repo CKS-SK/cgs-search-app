@@ -218,7 +218,7 @@ async function run() {
     name: '더블탭 확대 (1× → 2.5×, 탭 지점 중심)',
     scale: sc, translate: tr, chip: chipText(d), resetShown: !!resetBtn(d), isZoomedClass: viewerEl(d).classList.contains('is-zoomed'),
     hintShown: !!d.querySelector('.viewer-hint'), vibrates: JSON.parse(JSON.stringify(w.__vib)),
-    pass: Math.abs(sc - 2.5) < 0.01 && chipText(d) === '2.5×' && !!resetBtn(d) && viewerEl(d).classList.contains('is-zoomed') && !d.querySelector('.viewer-hint') && JSON.stringify(w.__vib) === JSON.stringify([[10]])
+    pass: Math.abs(sc - 2.5) < 0.01 && chipText(d) === '2.5×' && !!resetBtn(d) && viewerEl(d).classList.contains('is-zoomed') && !d.querySelector('.viewer-hint') && JSON.stringify(w.__vib) === JSON.stringify([10])
   })
 
   // --- drag pan at 2.5x, clamped
@@ -252,7 +252,7 @@ async function run() {
     name: '초기화 버튼 (1× 복귀)',
     scale: readScale(img), translate: readT(img), chip: chipText(d), resetShown: !!resetBtn(d),
     vibrates: JSON.parse(JSON.stringify(w.__vib)), hintBack: (d.querySelector('.viewer-hint') || {}).textContent || null,
-    pass: Math.abs(readScale(img) - 1) < 0.001 && readT(img).x === 0 && readT(img).y === 0 && chipText(d) === '1.0×' && !resetBtn(d) && JSON.stringify(w.__vib) === JSON.stringify([[10]]) && !!d.querySelector('.viewer-hint')
+    pass: Math.abs(readScale(img) - 1) < 0.001 && readT(img).x === 0 && readT(img).y === 0 && chipText(d) === '1.0×' && !resetBtn(d) && JSON.stringify(w.__vib) === JSON.stringify([10]) && !!d.querySelector('.viewer-hint')
   })
 
   // --- pinch zoom (2 fingers, distance x2 → 2.0×)
@@ -287,9 +287,7 @@ async function run() {
   await sleep(40)
   const pinchMin = readScale(zoomImg(d))
   zoomImg(d).dispatchEvent(touchEv(w, 'touchend', [], [qA2, qB2]))
-  await sleep(80)
-  resetBtn(d).click()
-  await sleep(300)
+  await sleep(320)
   results.steps.push({
     name: '핀치 축소 1× 하한 clamp',
     scaleDuringPinchOut: pinchMin, scaleAfterReset: readScale(zoomImg(d)),
@@ -307,7 +305,7 @@ async function run() {
     name: '더블탭 확대 후 다시 더블탭 → 1× 복원',
     afterFirst: zoomedAgain, afterSecond: readScale(zoomImg(d)), chip: chipText(d),
     vibrates: JSON.parse(JSON.stringify(w.__vib)),
-    pass: Math.abs(zoomedAgain - 2.5) < 0.01 && Math.abs(readScale(zoomImg(d)) - 1) < 0.001 && JSON.stringify(w.__vib) === JSON.stringify([[10], [10]])
+    pass: Math.abs(zoomedAgain - 2.5) < 0.01 && Math.abs(readScale(zoomImg(d)) - 1) < 0.001 && JSON.stringify(w.__vib) === JSON.stringify([10, 10])
   })
 
   // --- +/- mini zoom controls
@@ -428,7 +426,7 @@ async function run() {
   results.steps.push({
     name: '정책 탭 더블탭 확대(2.5×) → 초기화(1×)',
     policyZoom, policyReset,
-    pass: Math.abs(policyZoom.scale - 2.5) < 0.01 && policyZoom.chip === '2.5×' && policyZoom.reset && JSON.stringify(policyZoom.vib) === JSON.stringify([[10]]) && Math.abs(policyReset.scale - 1) < 0.001 && policyReset.chip === '1.0×'
+    pass: Math.abs(policyZoom.scale - 2.5) < 0.01 && policyZoom.chip === '2.5×' && policyZoom.reset && JSON.stringify(policyZoom.vib) === JSON.stringify([10]) && Math.abs(policyReset.scale - 1) < 0.001 && policyReset.chip === '1.0×'
   })
   // policy backdrop tap close at 1x
   const pStage = d.querySelector('.zoom-stage')
@@ -521,7 +519,7 @@ async function run() {
   results.steps.push({
     name: '하단 탭 전환 햅틱 유지 (리모컨→검색)',
     vibrates: JSON.parse(JSON.stringify(w.__vib)), activeTab: activeTab(d),
-    pass: JSON.stringify(w.__vib) === JSON.stringify([[10]]) && activeTab(d) === '검색'
+    pass: JSON.stringify(w.__vib) === JSON.stringify([10]) && activeTab(d) === '검색'
   })
 
   // RNID copy still works (untouched)
