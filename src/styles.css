@@ -3432,6 +3432,126 @@ mark {
   opacity: 0.72;
 }
 
+/* GPS 「📍 가까운 순」 칩·상태바·거리 배지 */
+.rnid-geo-chip {
+  border-color: var(--ice-line);
+  background: var(--ice-soft);
+  color: #1d4ed8;
+  font-weight: 800;
+}
+
+.rnid-geo-chip.chip-active {
+  border-color: transparent;
+  background: linear-gradient(135deg, #1d4ed8, #0b192e);
+  color: #fff;
+}
+
+.rnid-geo-chip[aria-busy='true'] {
+  opacity: 0.78;
+}
+
+.rnid-geo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--ice-line);
+  border-radius: 12px;
+  background: var(--ice-soft);
+  color: #1e3a8a;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.rnid-geo-bar.is-loading {
+  color: var(--muted);
+}
+
+.rnid-geo-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rnid-geo-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.rnid-geo-btn {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border: 1px solid var(--ice-line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: #1d4ed8;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.rnid-geo-btn:active {
+  transform: translateY(1px);
+}
+
+.rnid-geo-btn:disabled {
+  opacity: 0.55;
+}
+
+.rnid-geo-btn.is-ghost {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.rnid-geo-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  padding: 9px 10px 9px 12px;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.rnid-geo-error > span {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.rnid-geo-error .rnid-geo-btn {
+  border-color: #fdba74;
+  color: #9a3412;
+}
+
+.rnid-dist-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1d4ed8, #0b192e);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .rnid-empty-star {
   display: flex;
   align-items: center;
@@ -3790,6 +3910,46 @@ mark {
     border-color: transparent;
     background: linear-gradient(135deg, #b45309, #78350f);
     color: #fff;
+  }
+
+  .rnid-geo-chip {
+    border-color: var(--ice-line);
+    background: var(--ice-soft);
+    color: #93c5fd;
+  }
+
+  .rnid-geo-chip.chip-active {
+    border-color: transparent;
+    background: linear-gradient(135deg, #1d4ed8, #0b192e);
+    color: #fff;
+  }
+
+  .rnid-geo-bar {
+    border-color: var(--ice-line);
+    background: var(--ice-soft);
+    color: #bfdbfe;
+  }
+
+  .rnid-geo-btn {
+    border-color: var(--ice-line);
+    background: var(--surface);
+    color: #93c5fd;
+  }
+
+  .rnid-geo-btn.is-ghost {
+    border-color: var(--line);
+    color: var(--muted);
+  }
+
+  .rnid-geo-error {
+    border-color: rgba(253, 186, 116, 0.4);
+    background: rgba(251, 146, 60, 0.12);
+    color: #fdba74;
+  }
+
+  .rnid-geo-error .rnid-geo-btn {
+    border-color: rgba(253, 186, 116, 0.45);
+    color: #fdba74;
   }
 
   .rnid-empty-star {

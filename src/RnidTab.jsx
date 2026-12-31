@@ -6,6 +6,7 @@ import { getChoseong, matchesKoreanToken, normalizeKoreanSearch } from './korean
 import { findFuzzySuggestions, fuzzyQueryLength } from './fuzzyMatch'
 import { logSearchEvent } from './searchLog'
 import { hapticTap, hapticSuccess, hapticError } from './haptic'
+import { haversineMeters, formatDistance, formatAccuracy } from './geoUtils'
 
 /**
  * RNID 탭 — 아파트별 RN ID 코드를 리모컨 코드 탭처럼 텍스트 카드 + 원터치 복사로 보여 줍니다.
@@ -216,7 +217,7 @@ async function copyText(text) {
 
 /* --------------------------------------------------------- 아파트 카드 */
 
-function RnidCard({ item, entries, filtered, tokens, onCopy, isFavorite, onToggleFavorite }) {
+function RnidCard({ item, entries, filtered, tokens, onCopy, isFavorite, onToggleFavorite, distance }) {
   const [expanded, setExpanded] = useState(false)
   // 뒤로가기: 펼친 RN ID 목록이 있으면 먼저 접습니다.
   useBackLayer(expanded, () => setExpanded(false))
@@ -236,6 +237,11 @@ function RnidCard({ item, entries, filtered, tokens, onCopy, isFavorite, onToggl
       <div className="rnid-card-top">
         <h3 className="rnid-card-name">{highlight(item.name, tokens)}</h3>
         <div className="rnid-card-actions">
+          {Number.isFinite(distance) ? (
+            <span className="rnid-dist-badge" aria-label={`현재 위치에서 약 ${formatDistance(distance)}`}>
+              <span aria-hidden="true">📍</span> {formatDistance(distance)}
+            </span>
+          ) : null}
           <span className="rnid-group-pill">{highlight(item.group, tokens)}</span>
           <button
             type="button"
@@ -344,6 +350,12 @@ export default function RnidTab({ showToast }) {
   const inputRef = useRef(null)
   const keyword = query.trim()
 
+  // GPS 「📍 가까운 순」 — 위치는 브라우저 메모리 안에서만 계산하고 어디에도 저장·전송하지 않습니다.
+  const [geo, setGeo] = useState({ status: 'idle', lat: null, lng: null, accuracy: null, message: '' })
+  const geoRequestRef = useRef(0)
+  const geoLoading = geo.status === 'loading'
+  const geoHasFix = geo.status !== 'idle' && geo.status !== 'error' && Number.isFinite(geo.lat) && Number.isFinite(geo.lng)
+
   // 다른 탭·창에서 즐겨찾기를 바꾸면 이 화면도 맞춥니다.
   useEffect(() => {
     const onStorage = (event) => {
@@ -352,6 +364,54 @@ export default function RnidTab({ showToast }) {
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
   }, [])
+
+  function requestLocation() {
+    hapticTap()
+    if (typeof navigator === 'undefined' || !navigator.geolocation?.getCurrentPosition) {
+      setGeo({ status: 'error', lat: null, lng: null, accuracy: null, message: '이 브라우저에서는 위치 기능을 사용할 수 없어요.' })
+      hapticError()
+      return
+    }
+    const requestId = ++geoRequestRef.current
+    // 다시 확인할 때는 이전 순서를 유지한 채 새 위치를 기다립니다.
+    setGeo((prev) => ({ ...prev, status: 'loading', message: '' }))
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        if (geoRequestRef.current !== requestId) return
+        const { latitude, longitude, accuracy } = position.coords || {}
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+          setGeo({ status: 'error', lat: null, lng: null, accuracy: null, message: '현재 위치를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.' })
+          hapticError()
+          return
+        }
+        setGeo({
+          status: 'active',
+          lat: latitude,
+          lng: longitude,
+          accuracy: Number.isFinite(accuracy) ? accuracy : null,
+          message: ''
+        })
+        setLimit(PAGE_SIZE)
+        hapticTap()
+      },
+      (error) => {
+        if (geoRequestRef.current !== requestId) return
+        let message = '현재 위치를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'
+        if (error && error.code === 1) message = '위치 권한이 거부됐어요. 브라우저 설정에서 위치를 허용해 주세요.'
+        else if (error && error.code === 2) message = '현재 위치를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.'
+        else if (error && error.code === 3) message = '위치 확인 시간이 초과됐어요. 다시 시도해 주세요.'
+        setGeo({ status: 'error', lat: null, lng: null, accuracy: null, message })
+        hapticError()
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    )
+  }
+
+  function clearLocation() {
+    geoRequestRef.current += 1
+    setGeo({ status: 'idle', lat: null, lng: null, accuracy: null, message: '' })
+    hapticTap()
+  }
 
   function toggleFavorite(id) {
     const wasFavorite = favoriteSet.has(id)
@@ -424,6 +484,31 @@ export default function RnidTab({ showToast }) {
     return { list: favoritesFirst(relaxed, favoriteSet), loose: true }
   }, [group, normalizedTokens, favoriteSet])
 
+  // 현재 위치와 각 단지의 직선 거리(m). 좌표(lat·lng)가 있는 단지만 계산합니다.
+  const distanceById = useMemo(() => {
+    if (!geoHasFix) return null
+    const map = new Map()
+    PREPARED.forEach((item) => {
+      if (Number.isFinite(item.lat) && Number.isFinite(item.lng)) {
+        map.set(item.id, haversineMeters(geo.lat, geo.lng, item.lat, item.lng))
+      }
+    })
+    return map
+  }, [geoHasFix, geo.lat, geo.lng])
+
+  // 가까운 순 정렬 — 좌표 없는 단지는 맨 뒤(원래 순서 유지). 검색·동 필터·즐겨찾기 필터를 켜도 유지됩니다.
+  const orderedList = useMemo(() => {
+    if (!distanceById) return result.list
+    return result.list
+      .map((row, index) => ({
+        row,
+        index,
+        dist: distanceById.has(row.item.id) ? distanceById.get(row.item.id) : Infinity
+      }))
+      .sort((a, b) => (a.dist === b.dist ? a.index - b.index : a.dist - b.dist))
+      .map((entry) => entry.row)
+  }, [result.list, distanceById])
+
   // 결과가 0건일 때만 비슷한 단지를 최대 3곳 추천합니다. (오타·자모 오타·초성 오타 보정)
   const suggestions = useMemo(() => {
     if (result.list.length || fuzzyQueryLength(query) < 2) return []
@@ -450,9 +535,9 @@ export default function RnidTab({ showToast }) {
     logSearchEvent({ tab: 'rnid', query, resultCount: result.list.length })
   }, [query, result.list.length])
 
-  const visible = result.list.slice(0, limit)
-  const restCount = result.list.length - visible.length
-  const shownEntries = result.list.reduce((sum, row) => sum + (row.filtered ? row.entries.length : row.item.entries.length), 0)
+  const visible = orderedList.slice(0, limit)
+  const restCount = orderedList.length - visible.length
+  const shownEntries = orderedList.reduce((sum, row) => sum + (row.filtered ? row.entries.length : row.item.entries.length), 0)
 
   async function handleCopy(code, label = 'RN ID') {
     const ok = await copyText(code)
@@ -517,6 +602,16 @@ export default function RnidTab({ showToast }) {
         <div className="chip-row rnid-group-row">
           <button
             type="button"
+            className={['chip', 'rnid-geo-chip', geoHasFix ? 'chip-active' : ''].filter(Boolean).join(' ')}
+            onClick={requestLocation}
+            aria-pressed={geoHasFix}
+            aria-busy={geoLoading}
+            aria-label="현재 위치에서 가까운 순으로 보기"
+          >
+            <span aria-hidden="true">📍</span> {geoLoading ? '위치 확인 중…' : '가까운 순'}
+          </button>
+          <button
+            type="button"
             className={[
               'chip',
               'rnid-fav-chip',
@@ -562,6 +657,41 @@ export default function RnidTab({ showToast }) {
         </div>
       </div>
 
+      {geoLoading || geoHasFix ? (
+        <div className={geoLoading && !geoHasFix ? 'rnid-geo-bar is-loading' : 'rnid-geo-bar'} role="status" aria-live="polite">
+          <span className="rnid-geo-info">
+            <span aria-hidden="true">📍</span>{' '}
+            {geoLoading && !geoHasFix
+              ? '위치 확인 중…'
+              : `현재 위치 기준${Number.isFinite(geo.accuracy) ? ` · 오차 약 ±${formatAccuracy(geo.accuracy)}` : ''}`}
+            {geoLoading && geoHasFix ? ' · 다시 확인 중…' : ''}
+          </span>
+          <div className="rnid-geo-actions">
+            <button
+              type="button"
+              className="rnid-geo-btn"
+              onClick={requestLocation}
+              disabled={geoLoading}
+              aria-label="현재 위치 다시 확인"
+            >
+              {geoLoading ? '확인 중…' : '다시 확인'}
+            </button>
+            <button type="button" className="rnid-geo-btn is-ghost" onClick={clearLocation} aria-label="가까운 순 해제">
+              해제
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {geo.status === 'error' && geo.message ? (
+        <div className="rnid-geo-error" role="alert">
+          <span>{geo.message}</span>
+          <button type="button" className="rnid-geo-btn" onClick={requestLocation}>
+            다시 시도
+          </button>
+        </div>
+      ) : null}
+
       <div className="result-head">
         <span>
           아파트 {result.list.length}곳 · RN ID {shownEntries.toLocaleString()}개
@@ -587,6 +717,7 @@ export default function RnidTab({ showToast }) {
                 onCopy={handleCopy}
                 isFavorite={favoriteSet.has(item.id)}
                 onToggleFavorite={toggleFavorite}
+                distance={distanceById ? distanceById.get(item.id) : undefined}
               />
             ))}
           </div>
