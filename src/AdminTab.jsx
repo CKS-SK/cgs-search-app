@@ -23,6 +23,7 @@ import {
   recognizeImageKeywords
 } from './ocrKeywords'
 import SearchStats from './SearchStats'
+import ZoomableImageViewer from './ZoomableImageViewer'
 
 export default function AdminTab({ items, session, loading, onSignIn, onSignOut, onRefresh, showToast }) {
   const [email, setEmail] = useState('')
@@ -703,12 +704,7 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
       )}
 
       {viewer ? (
-        <div className="viewer" onClick={() => setViewer(null)} role="dialog" aria-modal="true">
-          <button type="button" className="viewer-close" onClick={() => setViewer(null)} aria-label="닫기">
-            <CloseIcon />
-          </button>
-          <img src={viewer} alt="자료 사진 크게 보기" onClick={(event) => event.stopPropagation()} />
-        </div>
+        <ZoomableImageViewer src={viewer} alt="자료 사진 크게 보기" onClose={() => setViewer(null)} />
       ) : null}
     </section>
   )

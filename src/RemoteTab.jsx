@@ -7,7 +7,6 @@ import {
 } from './data/remoteBrands'
 import { useBackLayer } from './backNav'
 import { logSearchEvent } from './searchLog'
-import { hapticSuccess, hapticError } from './haptic'
 
 const PAGE_SIZE = 40
 const COLLAPSED_CODES = 12
@@ -27,36 +26,9 @@ const CloseIcon = () => (
   </svg>
 )
 
-/* -------------------------------------------------------------- 복사 */
-
-async function copyText(text) {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-      return true
-    }
-  } catch {
-    /* 아래 예전 방식으로 한 번 더 시도합니다 */
-  }
-  try {
-    const area = document.createElement('textarea')
-    area.value = text
-    area.setAttribute('readonly', '')
-    area.style.position = 'fixed'
-    area.style.opacity = '0'
-    document.body.appendChild(area)
-    area.select()
-    const ok = document.execCommand('copy')
-    document.body.removeChild(area)
-    return ok
-  } catch {
-    return false
-  }
-}
-
 /* ---------------------------------------------------- 코드 묶음(카드 내부) */
 
-function CodeGroup({ label, hint, codes, expanded, onToggle, onCopy }) {
+function CodeGroup({ label, hint, codes, expanded, onToggle }) {
   if (!codes.length) return null
   const shown = expanded ? codes : codes.slice(0, COLLAPSED_CODES)
   const rest = codes.length - shown.length
@@ -70,15 +42,9 @@ function CodeGroup({ label, hint, codes, expanded, onToggle, onCopy }) {
       </div>
       <div className="code-row">
         {shown.map((code) => (
-          <button
-            key={code}
-            type="button"
-            className="code"
-            onClick={() => onCopy(code)}
-            aria-label={`${label} 코드 ${code} 복사`}
-          >
+          <span key={code} className="code">
             {code}
-          </button>
+          </span>
         ))}
         {rest > 0 ? (
           <button type="button" className="code code-more" onClick={onToggle}>
@@ -95,7 +61,7 @@ function CodeGroup({ label, hint, codes, expanded, onToggle, onCopy }) {
   )
 }
 
-function BrandCard({ brand, onCopy }) {
+function BrandCard({ brand }) {
   const [open3, setOpen3] = useState(false)
   const [open4, setOpen4] = useState(false)
   // 뒤로가기: 펼친 코드 목록이 있으면 먼저 접습니다.
@@ -124,7 +90,6 @@ function BrandCard({ brand, onCopy }) {
         codes={brand.codes3}
         expanded={open3}
         onToggle={() => setOpen3((value) => !value)}
-        onCopy={onCopy}
       />
       <CodeGroup
         label="4자리"
@@ -132,7 +97,6 @@ function BrandCard({ brand, onCopy }) {
         codes={brand.codes4}
         expanded={open4}
         onToggle={() => setOpen4((value) => !value)}
-        onCopy={onCopy}
       />
 
       {brand.note ? <p className="remote-note">{brand.note}</p> : null}
@@ -142,7 +106,7 @@ function BrandCard({ brand, onCopy }) {
 
 /* ------------------------------------------------------------ 리모컨 탭 */
 
-export default function RemoteTab({ showToast }) {
+export default function RemoteTab() {
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState('전체')
   const [limit, setLimit] = useState(PAGE_SIZE)
@@ -164,17 +128,6 @@ export default function RemoteTab({ showToast }) {
 
   const visible = filtered.list.slice(0, limit)
   const restCount = filtered.list.length - visible.length
-
-  async function handleCopy(code) {
-    const ok = await copyText(code)
-    if (ok) {
-      hapticSuccess()
-      showToast?.(`${code} 복사했어요.`)
-    } else {
-      hapticError()
-      showToast?.('복사하지 못했어요. 코드를 직접 눌러 확인해 주세요.', 'error')
-    }
-  }
 
   function toggleBrand(brand) {
     setQuery((current) => (current.trim() === brand ? '' : brand))
@@ -207,7 +160,7 @@ export default function RemoteTab({ showToast }) {
           </li>
         </ol>
         <p className="remote-guide-foot">
-          TV가 꺼질 때까지 코드를 하나씩 넣어 보세요. 코드를 누르면 복사돼요.
+          TV가 꺼질 때까지 코드를 하나씩 넣어 보세요.
         </p>
       </div>
 
@@ -288,7 +241,7 @@ export default function RemoteTab({ showToast }) {
         <>
           <div className="remote-list">
             {visible.map((brand) => (
-              <BrandCard key={brand.id} brand={brand} onCopy={handleCopy} />
+              <BrandCard key={brand.id} brand={brand} />
             ))}
           </div>
           {restCount > 0 ? (

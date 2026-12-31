@@ -25,6 +25,7 @@ import { logSearchEvent } from './searchLog'
 import { HOLIDAYS, getActiveHolidayId } from './holidays'
 import { getHolidayBackdropSvg, getHolidayIconSvg, SANTA_HAT } from './holidayArtSvg'
 import { hapticTap } from './haptic'
+import ZoomableImageViewer from './ZoomableImageViewer'
 
 const RemoteTab = lazy(() => import('./RemoteTab'))
 const BranchTab = lazy(() => import('./BranchTab'))
@@ -531,13 +532,12 @@ function SearchTab({ items, loading, loadError, onRetry }) {
       ) : null}
 
       {viewer ? (
-        <div className="viewer" onClick={() => setViewer(null)} role="dialog" aria-modal="true">
-          <button type="button" className="viewer-close" onClick={() => setViewer(null)} aria-label="닫기">
-            <CloseIcon />
-          </button>
-          <img src={viewer} alt="자료 사진 크게 보기" onClick={(event) => event.stopPropagation()} />
-          <span className="viewer-hint">화면을 누르면 닫혀요</span>
-        </div>
+        <ZoomableImageViewer
+          src={viewer}
+          alt="자료 사진 크게 보기"
+          onClose={() => setViewer(null)}
+          hint="화면을 누르면 닫혀요"
+        />
       ) : null}
     </section>
   )
@@ -853,7 +853,7 @@ export default function App() {
           ) : (
             <Suspense fallback={<div className="empty">불러오는 중…</div>}>
               {tab === 'remote' ? (
-                <RemoteTab showToast={showToast} />
+                <RemoteTab />
               ) : tab === 'branch' ? (
                 <BranchTab showToast={showToast} />
               ) : tab === 'contact' ? (

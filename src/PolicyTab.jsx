@@ -4,6 +4,7 @@ import { PolicyIcon, CloseIcon } from './icons'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 import { logSearchEvent } from './searchLog'
+import ZoomableImageViewer from './ZoomableImageViewer'
 
 /**
  * 정책 탭 — 월별 업무 정책 자료를 키워드로 찾아보는 화면.
@@ -244,23 +245,14 @@ export default function PolicyTab() {
       )}
 
       {viewer ? (
-        <div
-          className="viewer policy-viewer"
-          onClick={() => setViewer(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${viewer.title} 정책 이미지 크게 보기`}
-        >
-          <button type="button" className="viewer-close" onClick={() => setViewer(null)} aria-label="닫기">
-            <CloseIcon />
-          </button>
-          <img
-            src={assetUrl(viewer.image)}
-            alt={`${viewer.title} 정책 이미지 크게 보기`}
-            onClick={(event) => event.stopPropagation()}
-          />
-          <span className="viewer-hint">화면을 누르면 닫혀요</span>
-        </div>
+        <ZoomableImageViewer
+          className="policy-viewer"
+          src={assetUrl(viewer.image)}
+          alt={`${viewer.title} 정책 이미지 크게 보기`}
+          dialogLabel={`${viewer.title} 정책 이미지 크게 보기`}
+          onClose={() => setViewer(null)}
+          hint="화면을 누르면 닫혀요"
+        />
       ) : null}
     </section>
   )

@@ -1313,6 +1313,116 @@ mark {
   color: rgba(255, 255, 255, 0.55);
 }
 
+/* 확대(핀치·더블탭·드래그·휠) 가능한 이미지 뷰어 */
+
+.zoom-viewer .viewer-close {
+  z-index: 3;
+}
+
+.zoom-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.zoom-img {
+  transform-origin: center center;
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+  cursor: zoom-in;
+  -webkit-user-drag: none;
+}
+
+.zoom-viewer.is-zoomed .zoom-img {
+  cursor: grab;
+}
+
+.zoom-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(15, 23, 42, 0.72);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.zoom-ctrl {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.zoom-ctrl:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.zoom-ctrl:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.zoom-chip {
+  min-width: 50px;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #e8eefa;
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom-reset {
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 211, 252, 0.5);
+  background: rgba(56, 189, 248, 0.22);
+  color: #e0f2fe;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.zoom-reset:active {
+  background: rgba(56, 189, 248, 0.38);
+}
+
+.zoom-viewer .viewer-hint {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 82px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zoom-img {
+    transition: none;
+  }
+}
+
 @keyframes fade {
   from {
     opacity: 0;
@@ -2070,12 +2180,7 @@ mark {
   letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
-  transition: border-color 0.12s ease, transform 0.12s ease;
-}
-
-.code:active {
-  transform: translateY(1px);
-  border-color: var(--ice);
+  cursor: default;
 }
 
 .code-more {
@@ -2086,6 +2191,12 @@ mark {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0;
+  cursor: pointer;
+}
+
+.code-more:active {
+  transform: translateY(1px);
+  border-color: var(--ice);
 }
 
 .remote-note {
