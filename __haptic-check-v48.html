@@ -128,7 +128,7 @@ async function run() {
   resetVib(w)
   tabBtn(d, 1).click()
   await sleep(250)
-  results.steps.push({ name: '하단 탭 전환 (검색→리모컨 코드)', vibrates: snapshotVib(w), activeTab: activeTab(d), expect: [[10]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[10]]) })
+  results.steps.push({ name: '하단 탭 전환 (검색→리모컨 코드)', vibrates: snapshotVib(w), activeTab: activeTab(d), expect: [10], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([10]) })
 
   // --- same tab click again (remote -> remote)
   resetVib(w)
@@ -142,7 +142,7 @@ async function run() {
   resetVib(w)
   tabBtn(d, 2).click()
   await sleep(300)
-  results.steps.push({ name: '하단 탭 전환 (리모컨 코드→RNID)', vibrates: snapshotVib(w), activeTab: activeTab(d), expect: [[10]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[10]]) })
+  results.steps.push({ name: '하단 탭 전환 (리모컨 코드→RNID)', vibrates: snapshotVib(w), activeTab: activeTab(d), expect: [10], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([10]) })
   await waitFor(() => d.querySelector('.rnid-entry'), 12000)
   measureOverflow(w, 'rnid')
 
@@ -166,7 +166,7 @@ async function run() {
   results.steps.push({
     name: 'RNID 즐겨찾기 별표 토글',
     vibrates: snapshotVib(w), toast: toastText(d), pressed: favBtn.getAttribute('aria-pressed'),
-    expect: [[10]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[10]])
+    expect: [10], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([10])
   })
 
   // --- swipe tab switch (remote -> rnid)
@@ -188,7 +188,7 @@ async function run() {
   results.steps.push({
     name: '좌우 스와이프 탭 전환 (리모컨 코드→RNID, 왼쪽으로 밀기)',
     vibrates: snapshotVib(w), activeTab: activeTab(d),
-    expect: [[10]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[10]]) && activeTab(d) === 'RNID'
+    expect: [10], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([10]) && activeTab(d) === 'RNID'
   })
   // restore on RNID state for next steps
   await waitFor(() => d.querySelector('.rnid-entry'), 8000)
