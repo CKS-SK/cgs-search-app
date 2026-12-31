@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>390x844 · 햅틱 피드백 검증 하네스 (임시 v48)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; font-family: monospace; }
+  #f390 { display: block; border: 0; width: 390px; height: 844px; background: #f4f6fb; }
+  pre { position: absolute; left: 400px; top: 0; font-size: 12px; white-space: pre-wrap; width: 700px; }
+</style>
+</head>
+<body>
+<iframe id="f390" title="ㅊㄱㅅ 390x844 검증"></iframe>
+<pre id="out">RUNNING…</pre>
+<script>
+const APP = '/cgs-search-app/'
+const out = document.getElementById('out')
+const frame = document.getElementById('f390')
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const results = { steps: [], overflow: {}, errors: [], sw: {}, consoleErrors: [] }
+function log(msg) { out.textContent = 'RUNNING…\n' + msg }
+
+async function waitFor(fn, timeout = 12000, interval = 100) {
+  const start = Date.now()
+  while (Date.now() - start < timeout) {
+    try { const v = await fn(); if (v) return v } catch (e) {}
+    await sleep(interval)
+  }
+  return null
+}
+
+function loadFrame(url) {
+  return new Promise((resolve) => {
+    const done = () => { frame.removeEventListener('load', done); resolve() }
+    frame.addEventListener('load', done)
+    frame.src = url
+  })
+}
+
+function installHooks(w, tag) {
+  w.addEventListener('error', (e) => results.errors.push(tag + ' error: ' + (e.message || e.type)))
+  w.addEventListener('unhandledrejection', (e) => results.errors.push(tag + ' rejection: ' + ((e.reason && e.reason.message) || e.reason)))
+  const origError = w.console.error
+  w.console.error = function () {
+    results.consoleErrors.push(tag + ' console.error: ' + Array.prototype.map.call(arguments, String).join(' '))
+    return origError.apply(this, arguments)
+  }
+}
+
+function snapshotVib(w) { return JSON.parse(JSON.stringify(w.__vib || [])) }
+function resetVib(w) { w.__vib = [] }
+function tabBtn(d, i) { return d.querySelectorAll('.tabbar button.tab')[i] }
+function activeTab(d) { const b = d.querySelector('.tabbar button.tab.active'); return b ? b.textContent.trim() : null }
+function toastText(d) { const t = d.querySelector('.toast'); return t ? t.textContent.trim() : null }
+function measureOverflow(w, name) {
+  const d = w.document
+  const docEl = d.documentElement
+  results.overflow[name] = {
+    innerWidth: w.innerWidth,
+    docScrollWidth: docEl.scrollWidth,
+    docClientWidth: docEl.clientWidth,
+    bodyScrollWidth: d.body.scrollWidth,
+    overflowPx: Math.max(0, docEl.scrollWidth - docEl.clientWidth)
+  }
+}
+
+async function waitMounted(w) {
+  const ok = await waitFor(() => w.document.querySelector('.tabbar') && !w.document.querySelector('.splash'), 15000)
+  if (!ok) throw new Error('app mount timeout')
+}
+
+async function run() {
+  // 1) first load — registers/updates SW
+  let w
+  await loadFrame(APP + '?check=v48&t=' + Date.now())
+  w = frame.contentWindow
+  await waitMounted(w)
+
+  // 2) wait for SW v48 active + cache ready
+  const ready = await Promise.race([
+    w.navigator.serviceWorker?.ready,
+    sleep(8000).then(() => null)
+  ])
+  await waitFor(async () => {
+    const keys = await caches.keys()
+    return keys.includes('cgs-search-v48')
+  }, 15000)
+  await waitFor(async () => {
+    const cache = await caches.open('cgs-search-v48')
+    const html = await cache.match(APP + 'index.html')
+    if (!html) return false
+    const text = await html.text()
+    return text.includes('index-Dy5Gd0d1.js')
+  }, 15000)
+  await sleep(500)
+
+  // 3) reload so the app runs from the fresh v48 cache
+  await loadFrame(APP + '?check=v48b&t=' + Date.now())
+  w = frame.contentWindow
+  await waitMounted(w)
+  installHooks(w, '390')
+
+  // install haptic + clipboard mocks
+  w.__vib = []
+  w.__copied = []
+  Object.defineProperty(w.navigator, 'vibrate', {
+    configurable: true,
+    writable: true,
+    value: function (pattern) { w.__vib.push(pattern); return true }
+  })
+  Object.defineProperty(w.navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async function (text) { w.__copied.push(text) } }
+  })
+
+  const d = w.document
+  results.loadedScripts = Array.from(d.querySelectorAll('script[src]')).map((s) => s.getAttribute('src'))
+  results.sw = {
+    controller: !!w.navigator.serviceWorker.controller,
+    activeUrl: ready?.active?.scriptURL || null,
+    cacheKeys: await caches.keys(),
+    swSourceHasV48: (await (await fetch(APP + 'sw.js', { cache: 'no-store' })).text()).includes("cgs-search-v48")
+  }
+  measureOverflow(w, 'search')
+
+  // --- tab click (search -> remote)
+  resetVib(w)
+  tabBtn(d, 1).click()
+  await sleep(250)
+  results.steps.push({ name: '하단 탭 전환 (검색→리모컨 코드)', vibrates: snapshotVib(w), activeTab: activeTab(d), expect: [[10]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[10]]) })
+
+  // --- same tab click again (remote -> remote)
+  resetVib(w)
+  tabBtn(d, 1).click()
+  await sleep(250)
+  results.steps.push({ name: '같은 탭 재클릭 (리모컨 코드→리모컨 코드)', vibrates: snapshotVib(w), activeTab: activeTab(d), expect: [], pass: snapshotVib(w).length === 0 })
+
+  // --- tab click (remote -> rnid)
+  await waitFor(() => d.querySelector('.code'), 8000)
+  measureOverflow(w, 'remote')
+  resetVib(w)
+  tabBtn(d, 2).click()
+  await sleep(300)
+  results.steps.push({ name: '하단 탭 전환 (리모컨 코드→RNID)', vibrates: snapshotVib(w), activeTab: activeTab(d), expect: [[10]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[10]]) })
+  await waitFor(() => d.querySelector('.rnid-entry'), 12000)
+  measureOverflow(w, 'rnid')
+
+  // --- RNID copy
+  const rnidEntry = d.querySelector('.rnid-entry')
+  const rnidLabel = rnidEntry.getAttribute('aria-label')
+  resetVib(w); w.__copied = []
+  rnidEntry.click()
+  await sleep(300)
+  results.steps.push({
+    name: 'RNID 코드 복사 (' + rnidLabel + ')',
+    vibrates: snapshotVib(w), copied: w.__copied.slice(), toast: toastText(d),
+    expect: [[12, 35, 16]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[12, 35, 16]]) && w.__copied.length === 1
+  })
+
+  // --- favorite toggle
+  const favBtn = d.querySelector('.rnid-fav-btn')
+  resetVib(w)
+  favBtn.click()
+  await sleep(300)
+  results.steps.push({
+    name: 'RNID 즐겨찾기 별표 토글',
+    vibrates: snapshotVib(w), toast: toastText(d), pressed: favBtn.getAttribute('aria-pressed'),
+    expect: [[10]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[10]])
+  })
+
+  // --- swipe tab switch (remote -> rnid)
+  tabBtn(d, 1).click()
+  await waitFor(() => d.querySelector('.code'), 8000)
+  await sleep(200)
+  resetVib(w)
+  const target = d.querySelector('.remote-guide') || d.querySelector('.pane')
+  const makeTouchEvent = (type, touches, changed) => {
+    const ev = new Event(type, { bubbles: true, cancelable: true })
+    Object.defineProperty(ev, 'touches', { value: touches })
+    Object.defineProperty(ev, 'changedTouches', { value: changed })
+    return ev
+  }
+  target.dispatchEvent(makeTouchEvent('touchstart', [{ clientX: 320, clientY: 420, identifier: 7 }], [{ clientX: 320, clientY: 420, identifier: 7 }]))
+  target.dispatchEvent(makeTouchEvent('touchmove', [{ clientX: 180, clientY: 422, identifier: 7 }], [{ clientX: 180, clientY: 422, identifier: 7 }]))
+  target.dispatchEvent(makeTouchEvent('touchend', [], [{ clientX: 80, clientY: 424, identifier: 7 }]))
+  await sleep(350)
+  results.steps.push({
+    name: '좌우 스와이프 탭 전환 (리모컨 코드→RNID, 왼쪽으로 밀기)',
+    vibrates: snapshotVib(w), activeTab: activeTab(d),
+    expect: [[10]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[10]]) && activeTab(d) === 'RNID'
+  })
+  // restore on RNID state for next steps
+  await waitFor(() => d.querySelector('.rnid-entry'), 8000)
+
+  // --- Remote code copy
+  resetVib(w)
+  tabBtn(d, 1).click()
+  await sleep(250)
+  await waitFor(() => d.querySelector('.code:not(.code-more)'), 8000)
+  const codeBtn = d.querySelector('.code:not(.code-more)')
+  resetVib(w); w.__copied = []
+  codeBtn.click()
+  await sleep(300)
+  results.steps.push({
+    name: '리모컨 코드 복사 (' + codeBtn.textContent.trim() + ')',
+    vibrates: snapshotVib(w), copied: w.__copied.slice(), toast: toastText(d),
+    expect: [[12, 35, 16]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[12, 35, 16]]) && w.__copied.length === 1
+  })
+
+  // --- Branch address copy
+  resetVib(w)
+  tabBtn(d, 4).click()
+  await sleep(250)
+  await waitFor(() => d.querySelector('.branch-copy'), 8000)
+  measureOverflow(w, 'branch')
+  const branchBtn = d.querySelector('.branch-copy')
+  resetVib(w); w.__copied = []
+  branchBtn.click()
+  await sleep(300)
+  results.steps.push({
+    name: '지점 주소 복사',
+    vibrates: snapshotVib(w), copied: w.__copied.slice(), toast: toastText(d),
+    expect: [[12, 35, 16]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[12, 35, 16]]) && w.__copied.length === 1
+  })
+
+  // --- Contact copy
+  resetVib(w)
+  tabBtn(d, 5).click()
+  await sleep(250)
+  await waitFor(() => d.querySelector('.contact-copy'), 8000)
+  measureOverflow(w, 'contact')
+  const contactBtn = d.querySelector('.contact-copy')
+  resetVib(w); w.__copied = []
+  contactBtn.click()
+  await sleep(300)
+  results.steps.push({
+    name: '연락처 번호 복사',
+    vibrates: snapshotVib(w), copied: w.__copied.slice(), toast: toastText(d),
+    expect: [[12, 35, 16]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[12, 35, 16]]) && w.__copied.length === 1
+  })
+
+  // --- Policy tab overflow
+  resetVib(w)
+  tabBtn(d, 3).click()
+  await sleep(350)
+  await waitFor(() => d.querySelector('.pane'), 8000)
+  await sleep(200)
+  measureOverflow(w, 'policy')
+
+  // --- Error haptic: clipboard fails, legacy execCommand also fails
+  resetVib(w)
+  tabBtn(d, 5).click()
+  await sleep(200)
+  await waitFor(() => d.querySelector('.contact-copy'), 8000)
+  const origExec = d.execCommand
+  Object.defineProperty(w.navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async function () { throw new Error('denied') } }
+  })
+  Object.defineProperty(d, 'execCommand', { configurable: true, value: () => false })
+  resetVib(w)
+  d.querySelector('.contact-copy').click()
+  await sleep(300)
+  results.steps.push({
+    name: '복사 실패 시 에러 햅틱',
+    vibrates: snapshotVib(w), toast: toastText(d),
+    expect: [[24, 40, 24]], pass: JSON.stringify(snapshotVib(w)) === JSON.stringify([[24, 40, 24]])
+  })
+  Object.defineProperty(d, 'execCommand', { configurable: true, value: origExec })
+  Object.defineProperty(w.navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async function (text) { w.__copied.push(text) } }
+  })
+
+  // --- Unsupported / throwing vibrate safety
+  Object.defineProperty(w.navigator, 'vibrate', {
+    configurable: true, writable: true,
+    value: function () { throw new Error('vibrate not allowed') }
+  })
+  resetVib(w)
+  tabBtn(d, 1).click()
+  await sleep(250)
+  const afterThrowActive = activeTab(d)
+  Object.defineProperty(w.navigator, 'vibrate', { configurable: true, writable: true, value: undefined })
+  tabBtn(d, 2).click()
+  await sleep(250)
+  const afterUndefActive = activeTab(d)
+  results.steps.push({
+    name: 'vibrate 예외·미지원 환경 조용히 무시',
+    afterThrowActive, afterUndefActive,
+    pass: afterThrowActive === '리모컨 코드' && afterUndefActive === 'RNID'
+  })
+
+  results.errors.push(...results.consoleErrors)
+  results.done = true
+  results.passAll = results.steps.every((s) => s.pass) && results.errors.length === 0 &&
+    Object.values(results.overflow).every((o) => o.overflowPx <= 1) &&
+    results.sw.cacheKeys.includes('cgs-search-v48') && results.sw.swSourceHasV48
+  log('DONE ' + (results.passAll ? 'PASS' : 'FAIL') + '\n' + JSON.stringify(results, null, 2))
+}
+
+run().catch((e) => {
+  results.done = false
+  results.fatal = String((e && e.stack) || e)
+  log('DONE FATAL\n' + JSON.stringify(results, null, 2))
+})
+</script>
+</body>
+</html>
