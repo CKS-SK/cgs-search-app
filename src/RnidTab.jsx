@@ -4,6 +4,7 @@ import { RnidIcon, CloseIcon } from './icons'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 import { logSearchEvent } from './searchLog'
+import { hapticTap, hapticSuccess, hapticError } from './haptic'
 
 /**
  * RNID 탭 — 아파트별 RN ID 코드를 리모컨 코드 탭처럼 텍스트 카드 + 원터치 복사로 보여 줍니다.
@@ -326,6 +327,7 @@ export default function RnidTab({ showToast }) {
     const next = wasFavorite ? favorites.filter((favId) => favId !== id) : [...favorites, id]
     setFavorites(next)
     saveFavorites(next)
+    hapticTap()
     showToast?.(wasFavorite ? '즐겨찾기에서 뺐어요' : '즐겨찾기에 추가했어요')
   }
 
@@ -406,8 +408,13 @@ export default function RnidTab({ showToast }) {
 
   async function handleCopy(code, label = 'RN ID') {
     const ok = await copyText(code)
-    if (ok) showToast?.(`${label} 복사했어요: ${code}`)
-    else showToast?.(`복사하지 못했어요. ${code} 를 직접 확인해 주세요.`, 'error')
+    if (ok) {
+      hapticSuccess()
+      showToast?.(`${label} 복사했어요: ${code}`)
+    } else {
+      hapticError()
+      showToast?.(`복사하지 못했어요. ${code} 를 직접 확인해 주세요.`, 'error')
+    }
   }
 
   function toggleKeyword(chip) {

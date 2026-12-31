@@ -7,6 +7,7 @@ import {
 } from './data/remoteBrands'
 import { useBackLayer } from './backNav'
 import { logSearchEvent } from './searchLog'
+import { hapticSuccess, hapticError } from './haptic'
 
 const PAGE_SIZE = 40
 const COLLAPSED_CODES = 12
@@ -166,8 +167,13 @@ export default function RemoteTab({ showToast }) {
 
   async function handleCopy(code) {
     const ok = await copyText(code)
-    if (ok) showToast?.(`${code} 복사했어요.`)
-    else showToast?.('복사하지 못했어요. 코드를 직접 눌러 확인해 주세요.', 'error')
+    if (ok) {
+      hapticSuccess()
+      showToast?.(`${code} 복사했어요.`)
+    } else {
+      hapticError()
+      showToast?.('복사하지 못했어요. 코드를 직접 눌러 확인해 주세요.', 'error')
+    }
   }
 
   function toggleBrand(brand) {

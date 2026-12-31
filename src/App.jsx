@@ -24,6 +24,7 @@ import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 import { logSearchEvent } from './searchLog'
 import { HOLIDAYS, getActiveHolidayId } from './holidays'
 import { getHolidayBackdropSvg, getHolidayIconSvg, SANTA_HAT } from './holidayArtSvg'
+import { hapticTap } from './haptic'
 
 const RemoteTab = lazy(() => import('./RemoteTab'))
 const BranchTab = lazy(() => import('./BranchTab'))
@@ -626,6 +627,7 @@ export default function App() {
   const selectTab = useCallback((next) => {
     const current = tabRef.current
     if (current === next) return
+    hapticTap()
     const from = TAB_ORDER.indexOf(current)
     const to = TAB_ORDER.indexOf(next)
     setSlideDir(from !== -1 && to !== -1 && to < from ? 'from-left' : 'from-right')

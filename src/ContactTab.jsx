@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import CONTACT_DATA from './data/contacts.json'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 import { logSearchEvent } from './searchLog'
+import { hapticSuccess, hapticError } from './haptic'
 
 /**
  * 현장 주요 연락처 안내
@@ -218,8 +219,13 @@ export default function ContactTab({ showToast }) {
 
   async function handleCopy(tel) {
     const ok = await copyText(tel)
-    if (ok) showToast?.(`${tel} 번호를 복사했어요.`)
-    else showToast?.('복사하지 못했어요. 번호를 길게 눌러 직접 복사해 주세요.', 'error')
+    if (ok) {
+      hapticSuccess()
+      showToast?.(`${tel} 번호를 복사했어요.`)
+    } else {
+      hapticError()
+      showToast?.('복사하지 못했어요. 번호를 길게 눌러 직접 복사해 주세요.', 'error')
+    }
   }
 
   function toggleKeyword(keyword) {

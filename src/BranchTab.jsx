@@ -3,6 +3,7 @@ import BRANCH_DATA from './data/branches.json'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 import { logSearchEvent } from './searchLog'
+import { hapticSuccess, hapticError } from './haptic'
 
 /**
  * 홈앤서비스(SK브로드밴드) 전국 지점 안내 (지점 74곳 + 본사 1곳)
@@ -280,8 +281,13 @@ export default function BranchTab({ showToast }) {
 
   async function handleCopy(addr) {
     const ok = await copyText(addr)
-    if (ok) showToast?.('주소를 복사했어요.')
-    else showToast?.('복사하지 못했어요. 주소를 길게 눌러 직접 복사해 주세요.', 'error')
+    if (ok) {
+      hapticSuccess()
+      showToast?.('주소를 복사했어요.')
+    } else {
+      hapticError()
+      showToast?.('복사하지 못했어요. 주소를 길게 눌러 직접 복사해 주세요.', 'error')
+    }
   }
 
   function toggleMap(id) {
