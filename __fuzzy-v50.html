@@ -5,10 +5,33 @@
 <title>390x844 · 오타 보정 추천 검증 하네스 (임시 v50)</title>
 <style>
   html, body { margin: 0; padding: 0; background: #fff; }
-  #f390 { display: block; border: 0; width: 390px; height: 844px; background: #02040a; }
+  iframe { display: block; border: 0; background: #02040a; }
+  #f390 { width: 390px; height: 844px; }
+  #f360 { position: absolute; left: 400px; top: 0; width: 360px; height: 780px; }
 </style>
 </head>
 <body>
-<iframe id="f390" title="ㅊㄱㅅ 390x844 검증" src="/cgs-search-app/?verify=v50&t=1"></iframe>
+<iframe id="f390" title="ㅊㄱㅅ 390x844 검증" src="/cgs-search-app/?verify=v50b&t=1"></iframe>
+<iframe id="f360" title="ㅊㄱㅅ 360x780 검증" src="/cgs-search-app/?verify=v50c&t=1"></iframe>
+<script>
+window.__errs = { f390: [], f360: [] }
+window.__getErrs = () => JSON.parse(JSON.stringify(window.__errs))
+function attach(id) {
+  const frame = document.getElementById(id)
+  const hook = () => {
+    try {
+      const w = frame.contentWindow
+      w.addEventListener('error', (e) => window.__errs[id].push('error: ' + (e.message || e.filename || 'unknown')))
+      w.addEventListener('unhandledrejection', (e) => window.__errs[id].push('rejection: ' + ((e.reason && e.reason.message) || e.reason)))
+      const orig = w.console.error
+      w.console.error = function (...args) { window.__errs[id].push('console.error: ' + args.map(String).join(' ').slice(0, 200)); return orig.apply(this, args) }
+    } catch (e) { window.__errs[id].push('attach failed: ' + e.message) }
+  }
+  frame.addEventListener('load', hook)
+  hook()
+}
+attach('f390')
+attach('f360')
+</script>
 </body>
 </html>
