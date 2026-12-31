@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import rnidData from './data/rnid.json'
 import { RnidIcon, CloseIcon } from './icons'
 import { useBackLayer } from './backNav'
-import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
+import { getChoseong, matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
+import { findFuzzySuggestions, fuzzyQueryLength } from './fuzzyMatch'
 import { logSearchEvent } from './searchLog'
 import { hapticTap, hapticSuccess, hapticError } from './haptic'
 
@@ -75,6 +76,14 @@ const PREPARED = RNID_ITEMS.map((item) => {
 })
 
 const TOTAL_ENTRIES = PREPARED.reduce((sum, item) => sum + item.entries.length, 0)
+
+/** 오타 보정 추천에서 비교할 문자열 — 단지명·법정동·별칭·초성 */
+const FUZZY_FIELDS = new Map(
+  PREPARED.map((item) => [
+    item.id,
+    [item.name, item.group, ...(item.aliases || []), getChoseong(item.name)].filter(Boolean)
+  ])
+)
 
 /* -------------------------------------------------------------- 즐겨찾기 */
 
@@ -302,6 +311,28 @@ function RnidCard({ item, entries, filtered, tokens, onCopy, isFavorite, onToggl
   )
 }
 
+/* --------------------------------------------------------- 오타 추천 */
+
+/** 검색 결과가 0건일 때 보여 주는 "혹시 이 단지를 찾으셨나요?" 추천 목록 */
+function RnidSuggest({ suggestions, onPick }) {
+  return (
+    <div className="fuzzy-suggest" role="group" aria-label="비슷한 단지 추천">
+      <p className="fuzzy-suggest-title">혹시 이 단지를 찾으셨나요?</p>
+      <div className="fuzzy-suggest-list">
+        {suggestions.map(({ item }) => (
+          <button key={item.id} type="button" className="fuzzy-suggest-item" onClick={() => onPick(item)}>
+            <span className="fuzzy-suggest-name">{item.name}</span>
+            <span className="fuzzy-suggest-meta">
+              <span className="rnid-group-pill">{item.group}</span>
+              <span className="rnid-count-pill">RN ID {item.entries.length}개</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /* -------------------------------------------------------------- RNID 탭 */
 
 export default function RnidTab({ showToast }) {
@@ -392,6 +423,23 @@ export default function RnidTab({ showToast }) {
     })
     return { list: favoritesFirst(relaxed, favoriteSet), loose: true }
   }, [group, normalizedTokens, favoriteSet])
+
+  // 결과가 0건일 때만 비슷한 단지를 최대 3곳 추천합니다. (오타·자모 오타·초성 오타 보정)
+  const suggestions = useMemo(() => {
+    if (result.list.length || fuzzyQueryLength(query) < 2) return []
+    return findFuzzySuggestions(query, PREPARED, (item) => FUZZY_FIELDS.get(item.id), { limit: 3 })
+  }, [query, result.list.length])
+
+  /** 추천 단지를 누르면 검색어를 그 단지명으로 바꾸고 바로 결과를 보여 줍니다. */
+  function applySuggestion(item) {
+    hapticTap()
+    setQuery(item.name)
+    // 다른 동 필터·즐겨찾기 필터에 가려 결과가 0건이 되지 않게 '전체'로 돌립니다.
+    if (group !== '전체' && group !== item.group && !(group === FAV_GROUP && favoriteSet.has(item.id))) {
+      setGroup('전체')
+    }
+    inputRef.current?.blur()
+  }
 
   useEffect(() => {
     setLimit(PAGE_SIZE)
@@ -555,6 +603,7 @@ export default function RnidTab({ showToast }) {
           </div>
           <p className="rnid-empty-title">아직 즐겨찾기한 단지가 없어요.</p>
           <p className="small">자주 가는 단지의 ☆를 눌러 추가해 보세요.</p>
+          {suggestions.length ? <RnidSuggest suggestions={suggestions} onPick={applySuggestion} /> : null}
           <button type="button" className="btn btn-ghost" onClick={() => setGroup('전체')}>
             전체 단지 보기
           </button>
@@ -568,6 +617,7 @@ export default function RnidTab({ showToast }) {
           <p className="small">
             아파트 이름 일부나 초성(ㅎㅁㅅ, ㅇㅇㅍㅋ), RN ID 코드로 다시 검색해 보세요.
           </p>
+          {suggestions.length ? <RnidSuggest suggestions={suggestions} onPick={applySuggestion} /> : null}
           <button
             type="button"
             className="btn btn-ghost"

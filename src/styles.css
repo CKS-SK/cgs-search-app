@@ -4751,3 +4751,129 @@ body.splash-open {
     animation: none !important;
   }
 }
+
+/* ---------------------------------------------------- 오타 보정 추천 */
+/* 검색 결과가 0건일 때 "혹시 이걸 찾으셨나요?" — RNID·검색·리모컨 탭 공통 */
+
+.fuzzy-suggest {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 6px;
+  padding: 12px 12px 11px;
+  border: 1px solid var(--ice-line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(96, 165, 250, 0.09), rgba(96, 165, 250, 0.02));
+  text-align: left;
+}
+
+.fuzzy-suggest-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--navy-700);
+  letter-spacing: -0.01em;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.fuzzy-suggest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.fuzzy-suggest-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.fuzzy-suggest-item:active {
+  transform: scale(0.985);
+  border-color: var(--ice);
+  background: var(--ice-soft);
+}
+
+.fuzzy-suggest-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--navy-900);
+  line-height: 1.35;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.fuzzy-suggest-meta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.fuzzy-suggest-sub {
+  min-width: 0;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+@media (max-width: 380px) {
+  .fuzzy-suggest {
+    padding: 10px 9px 9px;
+  }
+
+  .fuzzy-suggest-item {
+    padding: 8px 10px;
+  }
+
+  .fuzzy-suggest-name {
+    flex-basis: 100%;
+  }
+
+  .fuzzy-suggest-meta {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .fuzzy-suggest {
+    border-color: rgba(96, 165, 250, 0.28);
+    background: rgba(30, 58, 138, 0.22);
+  }
+
+  .fuzzy-suggest-title {
+    color: #bfdbfe;
+  }
+
+  .fuzzy-suggest-item {
+    border-color: rgba(148, 163, 184, 0.24);
+    background: #0f1f38;
+  }
+
+  .fuzzy-suggest-name {
+    color: #e2e8f0;
+  }
+}

@@ -21,6 +21,7 @@ import InstallBanner from './InstallBanner'
 import SplashScreen, { shouldShowSplash } from './SplashScreen'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
+import { findFuzzySuggestions, fuzzyQueryLength } from './fuzzyMatch'
 import { logSearchEvent } from './searchLog'
 import { HOLIDAYS, getActiveHolidayId } from './holidays'
 import { getHolidayBackdropSvg, getHolidayIconSvg, SANTA_HAT } from './holidayArtSvg'
@@ -423,6 +424,20 @@ function SearchTab({ items, loading, loadError, onRetry }) {
     return { list: relaxed, loose: true }
   }, [items, tokens, activeTag])
 
+  // 결과가 0건일 때만 제목·태그(잠금 자료도 제목·태그는 평문)에서 비슷한 자료를 최대 3건 추천합니다.
+  const suggestions = useMemo(() => {
+    if (loading || result.list.length || fuzzyQueryLength(query) < 2) return []
+    return findFuzzySuggestions(query, items, (item) => [item.title, ...(item.tags || [])], { limit: 3 })
+  }, [query, items, result.list.length, loading])
+
+  /** 추천 자료를 누르면 검색어를 그 제목으로 바꿔 바로 보여 줍니다. */
+  function applySuggestion(item) {
+    hapticTap()
+    setQuery(item.title)
+    setActiveTag('')
+    inputRef.current?.blur()
+  }
+
   useEffect(() => {
     if (!viewer) return undefined
     const onKey = (event) => {
@@ -523,6 +538,23 @@ function SearchTab({ items, loading, loadError, onRetry }) {
                 ? '다른 키워드로 찾아보거나 필터를 해제해 보세요.'
                 : '다른 키워드로 다시 검색해 보세요. (예: 설치, 요금, 공유기)'}
           </p>
+          {suggestions.length ? (
+            <div className="fuzzy-suggest" role="group" aria-label="비슷한 자료 추천">
+              <p className="fuzzy-suggest-title">혹시 이 자료를 찾으셨나요?</p>
+              <div className="fuzzy-suggest-list">
+                {suggestions.map(({ item }) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="fuzzy-suggest-item"
+                    onClick={() => applySuggestion(item)}
+                  >
+                    <span className="fuzzy-suggest-name">{item.title}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           {activeTag ? (
             <button type="button" className="btn btn-ghost" onClick={() => setActiveTag('')}>
               필터 해제

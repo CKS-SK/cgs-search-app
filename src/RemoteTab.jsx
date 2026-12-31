@@ -7,6 +7,9 @@ import {
 } from './data/remoteBrands'
 import { useBackLayer } from './backNav'
 import { logSearchEvent } from './searchLog'
+import { hapticTap } from './haptic'
+import { getChoseong } from './koreanSearch'
+import { findFuzzySuggestions, fuzzyQueryLength } from './fuzzyMatch'
 
 const PAGE_SIZE = 40
 const COLLAPSED_CODES = 12
@@ -61,18 +64,26 @@ function CodeGroup({ label, hint, codes, expanded, onToggle }) {
   )
 }
 
+function badgeClassOf(brand) {
+  return brand.group === '주요 대기업'
+    ? 'remote-badge badge-major'
+    : brand.group === '해외/직구'
+      ? 'remote-badge badge-overseas'
+      : 'remote-badge badge-small'
+}
+
+/** 오타 보정 추천에서 비교할 제조사 이름 — 한글·영문 이름과 초성만 비교합니다. (숫자 코드는 제외) */
+function fuzzyFields(brand) {
+  return [brand.name, brand.en, getChoseong(brand.name)].filter(Boolean)
+}
+
 function BrandCard({ brand }) {
   const [open3, setOpen3] = useState(false)
   const [open4, setOpen4] = useState(false)
   // 뒤로가기: 펼친 코드 목록이 있으면 먼저 접습니다.
   useBackLayer(open3, () => setOpen3(false))
   useBackLayer(open4, () => setOpen4(false))
-  const badgeClass =
-    brand.group === '주요 대기업'
-      ? 'remote-badge badge-major'
-      : brand.group === '해외/직구'
-        ? 'remote-badge badge-overseas'
-        : 'remote-badge badge-small'
+  const badgeClass = badgeClassOf(brand)
 
   return (
     <article className="remote-card">
@@ -116,6 +127,20 @@ export default function RemoteTab() {
     const base = group === '전체' ? REMOTE_BRANDS : REMOTE_BRANDS.filter((brand) => brand.group === group)
     return searchRemoteBrands(base, query)
   }, [query, group])
+
+  // 결과가 0건일 때만 비슷한 제조사를 최대 3곳 추천합니다. (오타·자모 오타·초성 오타 보정)
+  const suggestions = useMemo(() => {
+    if (filtered.list.length || fuzzyQueryLength(query) < 2) return []
+    return findFuzzySuggestions(query, REMOTE_BRANDS, fuzzyFields, { limit: 3 })
+  }, [query, filtered.list.length])
+
+  /** 추천 제조사를 누르면 검색어를 그 이름으로 바꾸고 바로 코드 목록을 보여 줍니다. */
+  function applySuggestion(brand) {
+    hapticTap()
+    setQuery(brand.name)
+    if (group !== '전체' && group !== brand.group) setGroup('전체')
+    inputRef.current?.blur()
+  }
 
   useEffect(() => {
     setLimit(PAGE_SIZE)
@@ -257,6 +282,27 @@ export default function RemoteTab() {
           </div>
           <p className="empty-title">찾는 제조사가 없어요</p>
           <p className="small">브랜드 이름을 줄여 보거나 구분 필터를 ‘전체’로 바꿔 보세요.</p>
+          {suggestions.length ? (
+            <div className="fuzzy-suggest" role="group" aria-label="비슷한 제조사 추천">
+              <p className="fuzzy-suggest-title">혹시 이 제조사를 찾으셨나요?</p>
+              <div className="fuzzy-suggest-list">
+                {suggestions.map(({ item: brand }) => (
+                  <button
+                    key={brand.id}
+                    type="button"
+                    className="fuzzy-suggest-item"
+                    onClick={() => applySuggestion(brand)}
+                  >
+                    <span className="fuzzy-suggest-name">{brand.name}</span>
+                    <span className="fuzzy-suggest-meta">
+                      {brand.en ? <span className="fuzzy-suggest-sub">{brand.en}</span> : null}
+                      {brand.group ? <span className={badgeClassOf(brand)}>{brand.group}</span> : null}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <button
             type="button"
             className="btn btn-ghost"
