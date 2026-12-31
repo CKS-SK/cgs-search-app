@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v51 GPS 가까운 순 임시 검증 하네스</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0b192e; }
+  #frame-wrap { position: relative; width: 390px; height: 844px; overflow: hidden; margin: 0; }
+  #app-frame { display: block; width: 390px; height: 844px; border: 0; background: #fff; }
+</style>
+</head>
+<body>
+<div id="frame-wrap"><iframe id="app-frame" src="./index.html?v=51"></iframe></div>
+<script>
+  window.__geoMode = 'ok';
+  window.__geoLat = 37.258;
+  window.__geoLng = 126.960;
+  window.__geoAcc = 12;
+  window.__geoOptions = null;
+  window.__errors = [];
+  window.__appReady = false;
+
+  window.__setGeo = function (mode, lat, lng, acc) {
+    window.__geoMode = mode;
+    window.__geoLat = lat;
+    window.__geoLng = lng;
+    window.__geoAcc = acc == null ? 12 : acc;
+  };
+
+  window.__installGeo = function () {
+    var w = document.getElementById('app-frame').contentWindow;
+    var geo = {
+      getCurrentPosition: function (ok, err, opts) {
+        window.__geoOptions = opts || null;
+        if (window.__geoMode === 'deny') {
+          setTimeout(function () { err && err({ code: 1, message: 'User denied Geolocation' }); }, 30);
+          return;
+        }
+        if (window.__geoMode === 'unavailable') {
+          setTimeout(function () { err && err({ code: 2, message: 'Position unavailable' }); }, 30);
+          return;
+        }
+        if (window.__geoMode === 'timeout') {
+          setTimeout(function () { err && err({ code: 3, message: 'Timeout expired' }); }, 30);
+          return;
+        }
+        var la = Number(window.__geoLat), ln = Number(window.__geoLng), ac = Number(window.__geoAcc);
+        setTimeout(function () {
+          ok && ok({
+            coords: { latitude: la, longitude: ln, accuracy: ac, altitude: null, altitudeAccuracy: null, heading: null, speed: null },
+            timestamp: Date.now()
+          });
+        }, 30);
+      },
+      watchPosition: function () { return 0; },
+      clearWatch: function () {}
+    };
+    var done = false;
+    try {
+      Object.defineProperty(w.navigator, 'geolocation', { value: geo, configurable: true });
+      done = true;
+    } catch (e) { done = false; }
+    if (!done) {
+      try { w.navigator.geolocation.getCurrentPosition = geo.getCurrentPosition; done = true; } catch (e) {}
+    }
+    window.__geoInstalled = done;
+    return done;
+  };
+
+  window.__hookErrors = function () {
+    var w = document.getElementById('app-frame').contentWindow;
+    if (window.__hooked) return;
+    window.__hooked = true;
+    w.addEventListener('error', function (e) { window.__errors.push('error: ' + (e.message || e.error)); });
+    w.addEventListener('unhandledrejection', function (e) { window.__errors.push('rejection: ' + e.reason); });
+    var ce = w.console.error;
+    w.console.error = function () {
+      window.__errors.push('console.error: ' + Array.prototype.map.call(arguments, String).join(' '));
+      ce.apply(w.console, arguments);
+    };
+  };
+
+  document.getElementById('app-frame').addEventListener('load', function () {
+    window.__appReady = true;
+    try {
+      window.__installGeo();
+      window.__hookErrors();
+    } catch (e) { window.__errors.push('harness: ' + e); }
+  });
+</script>
+</body>
+</html>
