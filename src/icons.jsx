@@ -61,6 +61,80 @@ export const GearIcon = () => (
   </svg>
 )
 
+/* ----------------------------------------------------------------
+   하단 탭바 전용 솔리드(채움) 아이콘 — viewBox 24x24를 여백 없이 꽉 채운다.
+   (본문에서 쓰는 라인 아이콘과 분리해 기존 화면이 깨지지 않게 함)
+   ---------------------------------------------------------------- */
+
+// 검색 — 돋보기 솔리드(렌즈 컷아웃 + 두꺼운 손잡이)
+export const TabSearchIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M10.2 1.2a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"
+    />
+    <path d="M15.04 18.08 18.08 15.04 23.32 20.28 20.28 23.32Z" />
+    <circle cx="21.8" cy="21.8" r="2.15" />
+    <circle cx="17.3" cy="17.3" r="2.15" />
+  </svg>
+)
+
+// 리모컨 코드 — 둥근 리모컨 바디 솔리드(전원·버튼 컷아웃)
+export const TabRemoteIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M10 1h4a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5V6a5 5 0 0 1 5-5Zm2 2.6a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM9.3 11.45a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Zm5.4 0a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3ZM9.3 15.45a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Zm5.4 0a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Z"
+    />
+  </svg>
+)
+
+// RNID — 카드 칩 솔리드(가로 라인·점 컷아웃)
+export const TabRnidIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M5 3.5h14a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4Zm1.1 3.7a.9.9 0 0 0 0 1.8h5.8a.9.9 0 0 0 0-1.8H6.1Zm0 7.8a.9.9 0 0 0 0 1.8h3.8a.9.9 0 0 0 0-1.8H6.1Zm11.7-8.35a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9Zm0 7.8a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9Z"
+    />
+  </svg>
+)
+
+// 정책 — 문서 솔리드(가로 텍스트 줄 3개 컷아웃, 접힌 모서리)
+export const TabPolicyIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M5.4 1.5h9.3L21 8.1v11.1a3.3 3.3 0 0 1-3.3 3.3H6.3A3.3 3.3 0 0 1 3 19.2V4.8a3.3 3.3 0 0 1 3.3-3.3Zm2.3 8.7a.9.9 0 0 0 0 1.8h8.6a.9.9 0 0 0 0-1.8H7.7Zm0 4a.9.9 0 0 0 0 1.8h8.6a.9.9 0 0 0 0-1.8H7.7Zm0 4a.9.9 0 0 0 0 1.8h5.6a.9.9 0 0 0 0-1.8H7.7Z"
+    />
+  </svg>
+)
+
+// 지점 안내 — 위치 핀 솔리드(가운데 원 컷아웃)
+export const TabBranchIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M12 1.2c-5.5 0-9.3 4-9.3 9 0 6.3 7.5 12.1 8.7 13 .4.3.8.3 1.2 0 1.2-.9 8.7-6.7 8.7-13 0-5-3.8-9-9.3-9Zm0 5.5a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"
+    />
+  </svg>
+)
+
+// 연락처 — 스마트폰 솔리드(화면·홈버튼 컷아웃)
+export const TabContactIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M8.2.8h7.6a3.6 3.6 0 0 1 3.6 3.6v15.2a3.6 3.6 0 0 1-3.6 3.6H8.2a3.6 3.6 0 0 1-3.6-3.6V4.4A3.6 3.6 0 0 1 8.2.8Zm.3 3.4a1.3 1.3 0 0 0-1.3 1.3v10.8a1.3 1.3 0 0 0 1.3 1.3h7a1.3 1.3 0 0 0 1.3-1.3V5.5a1.3 1.3 0 0 0-1.3-1.3h-7Zm3.5 15a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z"
+    />
+  </svg>
+)
+
 export const CloseIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6 6l12 12M18 6 6 18" />

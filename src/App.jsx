@@ -1,7 +1,22 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured, ITEMS_TABLE } from './supabaseClient'
 import { isLockedItem, decryptLockedBody, LOCK_ERROR_MESSAGE, formatDate, readDemoItems } from './itemUtils'
-import { SearchIcon, RemoteIcon, BranchIcon, ContactIcon, RnidIcon, PolicyIcon, CloseIcon, GearIcon } from './icons'
+import {
+  SearchIcon,
+  RemoteIcon,
+  BranchIcon,
+  ContactIcon,
+  RnidIcon,
+  PolicyIcon,
+  CloseIcon,
+  GearIcon,
+  TabSearchIcon,
+  TabRemoteIcon,
+  TabRnidIcon,
+  TabPolicyIcon,
+  TabBranchIcon,
+  TabContactIcon,
+} from './icons'
 import InstallBanner from './InstallBanner'
 import SplashScreen, { shouldShowSplash } from './SplashScreen'
 import { useBackLayer } from './backNav'
@@ -869,7 +884,7 @@ export default function App() {
           aria-current={tab === 'search' ? 'page' : undefined}
         >
           <span className="tab-icon">
-            <SearchIcon />
+            <TabSearchIcon />
           </span>
           검색
         </button>
@@ -880,7 +895,7 @@ export default function App() {
           aria-current={tab === 'remote' ? 'page' : undefined}
         >
           <span className="tab-icon">
-            <RemoteIcon />
+            <TabRemoteIcon />
           </span>
           리모컨 코드
         </button>
@@ -891,7 +906,7 @@ export default function App() {
           aria-current={tab === 'rnid' ? 'page' : undefined}
         >
           <span className="tab-icon">
-            <RnidIcon />
+            <TabRnidIcon />
           </span>
           RNID
         </button>
@@ -902,7 +917,7 @@ export default function App() {
           aria-current={tab === 'policy' ? 'page' : undefined}
         >
           <span className="tab-icon">
-            <PolicyIcon />
+            <TabPolicyIcon />
           </span>
           정책
         </button>
@@ -913,7 +928,7 @@ export default function App() {
           aria-current={tab === 'branch' ? 'page' : undefined}
         >
           <span className="tab-icon">
-            <BranchIcon />
+            <TabBranchIcon />
           </span>
           지점 안내
         </button>
@@ -924,7 +939,7 @@ export default function App() {
           aria-current={tab === 'contact' ? 'page' : undefined}
         >
           <span className="tab-icon">
-            <ContactIcon />
+            <TabContactIcon />
           </span>
           연락처
         </button>

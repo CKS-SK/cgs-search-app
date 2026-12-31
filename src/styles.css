@@ -22,7 +22,7 @@
   --shadow-md: 0 10px 30px rgba(11, 25, 46, 0.12);
 
   --radius: 18px;
-  --tabbar-h: 64px;
+  --tabbar-h: 72px;
 
   color-scheme: light;
 }
@@ -1754,9 +1754,9 @@ mark {
   height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(14px);
-  border-top: 1px solid var(--line);
+  background: #0b192e;
+  border-top: 1px solid #1e355a;
+  box-shadow: 0 -10px 26px rgba(2, 8, 18, 0.32);
   z-index: 30;
 }
 
@@ -1768,44 +1768,67 @@ mark {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   padding: 0 1px;
   border: none;
   background: transparent;
-  color: #94a3b8;
+  color: #b3c0d4;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1;
   white-space: nowrap;
 }
 
+/* 아이콘 캡슐 — 활성 탭에서 은은한 네이비 배경 */
 .tab-icon {
-  width: 23px;
-  height: 23px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 34px;
+  border-radius: 12px;
+  color: inherit;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+/* 하단 탭 전용 솔리드 아이콘 — 칸 안에 꽉 차게 */
+.tab-icon svg {
+  width: 30px;
+  height: 30px;
+  fill: currentColor;
+  stroke: none;
 }
 
 /* 탭이 6개(검색·리모컨 코드·RNID·정책·지점 안내·연락처)가 되어
    좁은 폭(360px대)에서도 라벨이 한 줄에 들어가도록 미세 조정 */
 @media (max-width: 380px) {
   .tab {
-    gap: 2px;
+    gap: 3px;
     padding: 0 1px;
     font-size: 10.5px;
     letter-spacing: -0.035em;
   }
 
   .tab-icon {
-    width: 21px;
-    height: 21px;
+    width: 40px;
+    height: 32px;
+    border-radius: 11px;
+  }
+
+  .tab-icon svg {
+    width: 28px;
+    height: 28px;
   }
 }
 
 .tab.active {
-  color: var(--navy-700);
+  color: #93c5fd;
 }
 
 .tab.active .tab-icon {
-  color: var(--navy-700);
+  background: rgba(59, 130, 246, 0.22);
+  color: #60a5fa;
 }
 
 .tab.active::before {
@@ -1814,10 +1837,11 @@ mark {
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: 28px;
+  width: 30px;
   height: 3px;
   border-radius: 0 0 3px 3px;
-  background: linear-gradient(90deg, var(--ice), var(--navy-700));
+  background: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
 }
 
 /* -------------------------------------------------------------- 토스트 */
@@ -2152,11 +2176,16 @@ mark {
   }
 
   .tabbar {
-    background: rgba(13, 22, 38, 0.94);
+    background: #0b192e;
+    border-top-color: #1e355a;
   }
 
-  .tab.active,
+  .tab.active {
+    color: #93c5fd;
+  }
+
   .tab.active .tab-icon {
+    background: rgba(59, 130, 246, 0.26);
     color: var(--ice);
   }
 
