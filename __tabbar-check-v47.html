@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>390x844 · 360x780 하단 탭바 검증 하네스 (임시)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  iframe { display: block; border: 0; background: #f4f6fb; }
+  #f390 { width: 390px; height: 844px; }
+  #f360 { width: 360px; height: 780px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<iframe id="f390" src="/cgs-search-app/?check=v47a" title="ㅊㄱㅅ 390x844 검증"></iframe>
+<iframe id="f360" src="/cgs-search-app/?check=v47b" title="ㅊㄱㅅ 360x780 검증"></iframe>
+<script>
+  window.__errs = [];
+  function hook(frame, label) {
+    try {
+      var w = frame.contentWindow;
+      w.addEventListener('error', function (e) {
+        window.__errs.push(label + ' error: ' + (e.message || e.type));
+      });
+      w.addEventListener('unhandledrejection', function (e) {
+        window.__errs.push(label + ' rejection: ' + ((e.reason && e.reason.message) || e.reason));
+      });
+      var orig = w.console.error;
+      w.console.error = function () {
+        window.__errs.push(label + ' console.error: ' + Array.prototype.map.call(arguments, String).join(' '));
+        return orig.apply(this, arguments);
+      };
+    } catch (err) {
+      window.__errs.push(label + ' hook fail: ' + err);
+    }
+  }
+  ['f390', 'f360'].forEach(function (id) {
+    var frame = document.getElementById(id);
+    var label = id === 'f390' ? '390' : '360';
+    frame.addEventListener('load', function () {
+      if (!frame.dataset.hooked) {
+        frame.dataset.hooked = '1';
+      }
+      hook(frame, label);
+    });
+  });
+</script>
+</body>
+</html>
