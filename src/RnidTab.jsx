@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import rnidData from './data/rnid.json'
-import { RnidIcon, CloseIcon } from './icons'
+import { RnidIcon, CloseIcon, GpsPinRingIcon } from './icons'
 import { useBackLayer } from './backNav'
 import { getChoseong, matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 import { findFuzzySuggestions, fuzzyQueryLength } from './fuzzyMatch'
@@ -239,7 +239,7 @@ function RnidCard({ item, entries, filtered, tokens, onCopy, isFavorite, onToggl
         <div className="rnid-card-actions">
           {Number.isFinite(distance) ? (
             <span className="rnid-dist-badge" aria-label={`현재 위치에서 약 ${formatDistance(distance)}`}>
-              <span aria-hidden="true">📍</span> {formatDistance(distance)}
+              <GpsPinRingIcon className="rnid-geo-ico rnid-geo-ico-sm" /> {formatDistance(distance)}
             </span>
           ) : null}
           <span className="rnid-group-pill">{highlight(item.group, tokens)}</span>
@@ -350,7 +350,8 @@ export default function RnidTab({ showToast }) {
   const inputRef = useRef(null)
   const keyword = query.trim()
 
-  // GPS 「📍 가까운 순」 — 위치는 브라우저 메모리 안에서만 계산하고 어디에도 저장·전송하지 않습니다.
+  // GPS 「거리순」 — 위치는 브라우저 메모리 안에서만 계산하고 어디에도 저장·전송하지 않습니다.
+  // 버튼은 켜짐/꺼짐 토글이 아니라, 누를 때마다 지금 위치를 새로 조회해 가까운 곳부터 보여 주는 액션입니다.
   const [geo, setGeo] = useState({ status: 'idle', lat: null, lng: null, accuracy: null, message: '' })
   const geoRequestRef = useRef(0)
   const geoLoading = geo.status === 'loading'
@@ -373,7 +374,7 @@ export default function RnidTab({ showToast }) {
       return
     }
     const requestId = ++geoRequestRef.current
-    // 다시 확인할 때는 이전 순서를 유지한 채 새 위치를 기다립니다.
+    // 다시 누를 때는 이전 순서를 유지한 채 새 위치를 기다립니다.
     setGeo((prev) => ({ ...prev, status: 'loading', message: '' }))
     navigator.geolocation.getCurrentPosition(
       (position) => {
@@ -403,7 +404,8 @@ export default function RnidTab({ showToast }) {
         setGeo({ status: 'error', lat: null, lng: null, accuracy: null, message })
         hapticError()
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      // 누를 때마다 지금 위치를 새로 받습니다(캐시된 이전 위치를 쓰지 않음).
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     )
   }
 
@@ -602,13 +604,13 @@ export default function RnidTab({ showToast }) {
         <div className="chip-row rnid-group-row">
           <button
             type="button"
-            className={['chip', 'rnid-geo-chip', geoHasFix ? 'chip-active' : ''].filter(Boolean).join(' ')}
+            className="chip rnid-geo-chip"
             onClick={requestLocation}
-            aria-pressed={geoHasFix}
             aria-busy={geoLoading}
-            aria-label="현재 위치에서 가까운 순으로 보기"
+            aria-label="현재 위치 기준 거리순으로 보기"
           >
-            <span aria-hidden="true">📍</span> {geoLoading ? '위치 확인 중…' : '가까운 순'}
+            <GpsPinRingIcon className="rnid-geo-ico" />
+            {geoLoading ? '위치 확인 중…' : '거리순'}
           </button>
           <button
             type="button"
@@ -660,11 +662,13 @@ export default function RnidTab({ showToast }) {
       {geoLoading || geoHasFix ? (
         <div className={geoLoading && !geoHasFix ? 'rnid-geo-bar is-loading' : 'rnid-geo-bar'} role="status" aria-live="polite">
           <span className="rnid-geo-info">
-            <span aria-hidden="true">📍</span>{' '}
-            {geoLoading && !geoHasFix
-              ? '위치 확인 중…'
-              : `현재 위치 기준${Number.isFinite(geo.accuracy) ? ` · 오차 약 ±${formatAccuracy(geo.accuracy)}` : ''}`}
-            {geoLoading && geoHasFix ? ' · 다시 확인 중…' : ''}
+            <GpsPinRingIcon className="rnid-geo-ico" />
+            <span className="rnid-geo-text">
+              {geoLoading && !geoHasFix
+                ? '위치 확인 중…'
+                : `현재 위치 기준${Number.isFinite(geo.accuracy) ? ` · 오차 약 ±${formatAccuracy(geo.accuracy)}` : ''}`}
+              {geoLoading && geoHasFix ? ' · 다시 확인 중…' : ''}
+            </span>
           </span>
           <div className="rnid-geo-actions">
             <button
@@ -676,7 +680,7 @@ export default function RnidTab({ showToast }) {
             >
               {geoLoading ? '확인 중…' : '다시 확인'}
             </button>
-            <button type="button" className="rnid-geo-btn is-ghost" onClick={clearLocation} aria-label="가까운 순 해제">
+            <button type="button" className="rnid-geo-btn is-ghost" onClick={clearLocation} aria-label="거리순 해제">
               해제
             </button>
           </div>

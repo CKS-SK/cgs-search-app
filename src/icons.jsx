@@ -135,6 +135,28 @@ export const TabContactIcon = () => (
   </svg>
 )
 
+// GPS 「거리순」 — 채움형 위치 핀(가운데 홀 뚫림, evenodd) + 핀을 감싸는 바닥 착지 링 (5번 시안)
+// 원 색(currentColor)을 그대로 따라가며, 작게(12~18px) 그려도 핀·홀·링이 또렷하게 보이도록 두껍게 잡았습니다.
+export const GpsPinRingIcon = ({ className }) => (
+  <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path
+      fill="currentColor"
+      stroke="none"
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M12 2.6a6.2 6.2 0 0 0-6.2 6.2c0 4.1 4.6 7.7 5.55 8.8.36.43 1.14.43 1.5 0 .95-1.1 5.55-4.7 5.55-8.8A6.2 6.2 0 0 0 12 2.6Zm0 3.7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"
+    />
+    <path
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M5.23 20.42A7.2 2.4 0 1 1 18.77 20.42"
+    />
+  </svg>
+)
+
 export const CloseIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6 6l12 12M18 6 6 18" />

@@ -3432,18 +3432,27 @@ mark {
   opacity: 0.72;
 }
 
-/* GPS 「📍 가까운 순」 칩·상태바·거리 배지 */
+/* GPS 「거리순」 칩·상태바·거리 배지 — 핀+바닥 링 아이콘(GpsPinRingIcon) 공용 */
+.rnid-geo-ico {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+.rnid-geo-ico-sm {
+  width: 12px;
+  height: 12px;
+}
+
+/* 칩은 켜짐/꺼짐 토글이 아니라 누를 때마다 현재 위치로 거리순을 보여 주는 고정 스타일의 버튼 */
 .rnid-geo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   border-color: var(--ice-line);
   background: var(--ice-soft);
   color: #1d4ed8;
   font-weight: 800;
-}
-
-.rnid-geo-chip.chip-active {
-  border-color: transparent;
-  background: linear-gradient(135deg, #1d4ed8, #0b192e);
-  color: #fff;
 }
 
 .rnid-geo-chip[aria-busy='true'] {
@@ -3471,9 +3480,20 @@ mark {
 }
 
 .rnid-geo-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
   flex: 1 1 auto;
   min-width: 0;
   font-variant-numeric: tabular-nums;
+}
+
+.rnid-geo-info .rnid-geo-ico {
+  margin-top: 2px;
+}
+
+.rnid-geo-text {
+  min-width: 0;
 }
 
 .rnid-geo-actions {
@@ -3540,7 +3560,7 @@ mark {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   padding: 4px 8px;
   border-radius: 999px;
   background: linear-gradient(135deg, #1d4ed8, #0b192e);
@@ -3916,12 +3936,6 @@ mark {
     border-color: var(--ice-line);
     background: var(--ice-soft);
     color: #93c5fd;
-  }
-
-  .rnid-geo-chip.chip-active {
-    border-color: transparent;
-    background: linear-gradient(135deg, #1d4ed8, #0b192e);
-    color: #fff;
   }
 
   .rnid-geo-bar {
