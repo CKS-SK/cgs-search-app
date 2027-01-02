@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { createContext, useContext, useEffect, useRef } from 'react'
 
 /**
  * 안드로이드/PWA 뒤로가기 버튼으로 화면을 한 단계씩 되돌리는 훅.
@@ -14,7 +14,15 @@ import { useEffect, useRef } from 'react'
  * 레이어부터 하나씩 닫힙니다.
  */
 
+/**
+ * v58 — 탭별 Keep-Alive: 숨겨 둔 탭 안에서 열렸던 레이어(펼침·지도·뷰어)는
+ * 탭을 떠나는 순간 UI 로 닫은 것처럼 정리해야 뒤로가기 기록이 남지 않습니다.
+ * 각 탭 화면을 TabScopeContext.Provider 로 감싸면 useBackLayer 가 그 탭 id 를 기억합니다.
+ */
+export const TabScopeContext = createContext(null)
+
 let seq = 0
+/** @type {{ id: string, scope: string|null, close: () => void }[]} */
 const layerStack = []
 
 // 새로고침하면 이 모듈이 새로 시작해 번호가 1부터 다시 매겨집니다.
@@ -32,12 +40,14 @@ export function useBackLayer(active, onClose) {
   onCloseRef.current = onClose
   const activeRef = useRef(active)
   activeRef.current = active
+  // 지금 그려지고 있는 탭 id (탭 화면 밖 — App 의 탭 전환·내 정보 시트 — 은 null)
+  const scope = useContext(TabScopeContext)
 
   useEffect(() => {
     if (!active) return undefined
 
     const id = nextLayerId()
-    layerStack.push(id)
+    layerStack.push({ id, scope, close: () => onCloseRef.current?.() })
     const previous = window.history.state
     const base = previous && typeof previous === 'object' ? previous : {}
     window.history.pushState({ ...base, cgsLayerId: id }, '')
@@ -51,7 +61,7 @@ export function useBackLayer(active, onClose) {
 
     return () => {
       window.removeEventListener('popstate', handlePop)
-      const index = layerStack.lastIndexOf(id)
+      const index = layerStack.findIndex((layer) => layer.id === id)
       if (index !== -1) layerStack.splice(index, 1)
 
       // X·닫기 버튼 등으로 UI 에서 닫힌 경우: 내 방문 기록 항목이 아직 현재 항목이면
@@ -65,5 +75,15 @@ export function useBackLayer(active, onClose) {
         }, 0)
       }
     }
-  }, [active])
+  }, [active, scope])
+}
+
+/**
+ * v58 — 숨겨 둔 탭(scope)에 속한 레이어를 UI 로 닫은 것처럼 정리합니다.
+ * 탭을 떠난 뒤에도 펼침·지도 레이어가 뒤로가기 기록에 남아 한 번을 헛되게 쓰는 일을 막습니다.
+ */
+export function closeLayersOutsideScope(activeScope) {
+  for (const layer of [...layerStack]) {
+    if (layer.scope && layer.scope !== activeScope) layer.close()
+  }
 }

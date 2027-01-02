@@ -94,7 +94,7 @@ export default function PolicyTab() {
   const keyword = query.trim()
   const activeMonth = month === 'all' ? null : POLICY_MONTHS.find((item) => item.key === month) || null
 
-  // 뒤로가기: 크게 보기가 열려 있으면 먼저 닫습니다.
+  // 뒤로가기: 크게 보기가 열려 있으면 먼저 닫습니다. (탭을 떠나면 App 이 숨겨 둔 탭의 레이어를 정리합니다)
   useBackLayer(Boolean(viewer), () => setViewer(null))
 
   useEffect(() => {
@@ -253,7 +253,7 @@ export default function PolicyTab() {
                   }}
                   aria-label={`${policy.title} 정책 이미지 크게 보기`}
                 >
-                  <img src={assetUrl(policy.image)} alt={`${policy.title} 정책 이미지`} loading="lazy" />
+                  <img src={assetUrl(policy.image)} alt={`${policy.title} 정책 이미지`} loading="lazy" decoding="async" />
                   <span className="policy-thumb-hint">눌러서 크게 보기</span>
                 </button>
               ) : null}

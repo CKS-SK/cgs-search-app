@@ -722,7 +722,7 @@ export default function AdminTab({ items, session, loading, onSignIn, onSignOut,
                 onClick={() => (item.image_url ? setViewer(item.image_url) : null)}
                 aria-label={item.image_url ? '사진 크게 보기' : '사진 없음'}
               >
-                {item.image_url ? <img src={item.image_url} alt="" loading="lazy" /> : <ImageIcon />}
+                {item.image_url ? <img src={item.image_url} alt="" loading="lazy" decoding="async" /> : <ImageIcon />}
               </button>
               <div className="admin-item-main">
                 <p className="admin-item-title">

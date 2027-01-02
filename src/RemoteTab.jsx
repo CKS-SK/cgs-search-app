@@ -80,7 +80,7 @@ function fuzzyFields(brand) {
 function BrandCard({ brand }) {
   const [open3, setOpen3] = useState(false)
   const [open4, setOpen4] = useState(false)
-  // 뒤로가기: 펼친 코드 목록이 있으면 먼저 접습니다.
+  // 뒤로가기: 펼친 코드 목록이 있으면 먼저 접습니다. (탭을 떠나면 App 이 숨겨 둔 탭의 레이어를 정리합니다)
   useBackLayer(open3, () => setOpen3(false))
   useBackLayer(open4, () => setOpen4(false))
   const badgeClass = badgeClassOf(brand)

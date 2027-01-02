@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
    시작화면 — 넷플릭스 인트로 스타일 · 1안 「블루 스펙트럼」
    - 시네마 블랙(#02040a) + 중앙 딥·아이스블루 라디얼 글로우
    - 세로 블루 스펙트럼 빛줄기 리본(개별 div + blur, 이미지·라이브러리 0B)
-   - 0.55s 로고 점등 → 0.25~1.15s 로고 줌인 + 빛줄기 좌우 확산 → 1.05~1.35s 페이드아웃 후 제거
+   - v58: 전체 재생 1.35s → 0.9s 로 단축 (0.4s 로고 점등 → 0.18~0.80s 로고 줌인 + 빛줄기 확산 → 0.68~0.90s 페이드아웃 후 제거)
    - 탭/클릭하면 즉시 닫힘, prefers-reduced-motion 이면 0.35s 페이드만
    - sessionStorage 로 같은 세션(앱 처음 열 때) 1회만 재생, ?splash=1 이면 항상 재생
    =================================================================== */
@@ -87,8 +87,8 @@ export default function SplashScreen({ onDone }) {
 
     const reduce =
       typeof window.matchMedia === 'function' && window.matchMedia(REDUCE_MOTION_QUERY).matches
-    const leaveAt = reduce ? 50 : 1050
-    const endAt = reduce ? 400 : 1350
+    const leaveAt = reduce ? 50 : 680
+    const endAt = reduce ? 400 : 900
 
     const leaveTimer = window.setTimeout(() => setLeaving(true), leaveAt)
     const endTimer = window.setTimeout(finish, endAt)

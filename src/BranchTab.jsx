@@ -256,7 +256,7 @@ export default function BranchTab({ showToast }) {
   const [openMapId, setOpenMapId] = useState(null)
   const inputRef = useRef(null)
 
-  // 뒤로가기: 펼쳐 둔 지도가 있으면 먼저 지도를 닫습니다.
+  // 뒤로가기: 펼쳐 둔 지도가 있으면 먼저 지도를 닫습니다. (탭을 떠나면 App 이 숨겨 둔 탭의 레이어를 정리합니다)
   useBackLayer(openMapId !== null, () => setOpenMapId(null))
 
   const tokens = useMemo(() => {

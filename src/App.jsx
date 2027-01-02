@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { supabase, isSupabaseConfigured, ITEMS_TABLE, MEMBER_PROFILES_TABLE, setRememberLogin, isMissingTableError } from './supabaseClient'
 import {
   isAdminEmail,
@@ -33,7 +33,7 @@ import InstallBanner from './InstallBanner'
 import AuthGate from './AuthGate'
 import PasswordChangeForm from './PasswordChangeForm'
 import SplashScreen, { shouldShowSplash } from './SplashScreen'
-import { useBackLayer } from './backNav'
+import { useBackLayer, closeLayersOutsideScope, TabScopeContext } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 import { findFuzzySuggestions, fuzzyQueryLength } from './fuzzyMatch'
 import { logSearchEvent } from './searchLog'
@@ -41,19 +41,81 @@ import { HOLIDAYS, getActiveHolidayId } from './holidays'
 import { getHolidayBackdropSvg, getHolidayIconSvg, SANTA_HAT } from './holidayArtSvg'
 import { hapticTap } from './haptic'
 import ZoomableImageViewer from './ZoomableImageViewer'
+import {
+  loadTab,
+  getLoadedTab,
+  preloadTab,
+  scheduleIdlePreload,
+  isLowDataNetwork,
+} from './tabPreload'
 
-const RemoteTab = lazy(() => import('./RemoteTab'))
-const BranchTab = lazy(() => import('./BranchTab'))
-const ContactTab = lazy(() => import('./ContactTab'))
-const RnidTab = lazy(() => import('./RnidTab'))
-const PolicyTab = lazy(() => import('./PolicyTab'))
-const AdminTab = lazy(() => import('./AdminTab'))
+/**
+ * 탭별로 나눈 청크(RemoteTab·RnidTab 등)를 그려 주는 자리 (v58)
+ * - 유휴 프리페치나 탭 버튼 터치로 이미 받아 둔 모듈이면 대기 없이 곧바로 그립니다. ("불러오는 중…" 0회)
+ * - 아직 받지 않았을 때만 "불러오는 중…"을 보여 주고 청크를 받는 대로 그립니다.
+ */
+const TabModule = memo(function TabModule({ id, ...props }) {
+  const [mod, setMod] = useState(() => {
+    try {
+      return getLoadedTab(id)
+    } catch {
+      return null
+    }
+  })
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (mod || failed) return undefined
+    let alive = true
+    loadTab(id).then(
+      (loadedModule) => {
+        if (alive) setMod(loadedModule)
+      },
+      () => {
+        if (alive) setFailed(true)
+      }
+    )
+    return () => {
+      alive = false
+    }
+  }, [id, mod, failed])
+
+  if (failed) {
+    return (
+      <div className="empty">
+        <p className="empty-title">화면을 불러오지 못했어요</p>
+        <p className="small">잠시 후 다시 시도해 주세요.</p>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={() => {
+            setFailed(false)
+            preloadTab(id)
+          }}
+        >
+          다시 시도
+        </button>
+      </div>
+    )
+  }
+
+  const Component = mod?.default
+  if (!Component) return <div className="empty">불러오는 중…</div>
+  return <Component {...props} />
+})
 
 const LOGO_SRC = `${import.meta.env.BASE_URL}icon.png`
 const ITEMS_CACHE_KEY = 'cgs-items-cache-v1'
 
 /** 좌우 스와이프로 오가는 하단 탭 순서 (탭바와 같은 순서) */
 const TAB_ORDER = ['search', 'remote', 'rnid', 'policy', 'branch', 'contact']
+
+/** 탭 버튼을 누르기 시작하는 순간 그 탭의 청크를 즉시 받기 시작합니다. (v58) */
+const preloadProps = (id) => ({
+  onPointerDown: () => preloadTab(id),
+  onTouchStart: () => preloadTab(id),
+  onFocus: () => preloadTab(id)
+})
 
 /** 새로고침 뒤에도 보던 탭으로 돌아오기 위해 기억해 두는 값 (탭을 닫으면 사라지는 sessionStorage) */
 const TAB_STORAGE_KEY = 'cgs_last_tab_v1'
@@ -358,7 +420,7 @@ function ItemCard({ item, tokens, onOpenImage, unlocked, onUnlocked, openRequest
           onClick={() => onOpenImage(imageSrc)}
           aria-label={`${item.title} 사진 크게 보기`}
         >
-          <img src={imageSrc} alt={item.title} loading="lazy" />
+          <img src={imageSrc} alt={item.title} loading="lazy" decoding="async" />
         </button>
       ) : null}
 
@@ -432,7 +494,7 @@ function ItemCard({ item, tokens, onOpenImage, unlocked, onUnlocked, openRequest
             }}
             aria-label={`${item.title} 사진 크게 보기`}
           >
-            <img src={imageSrc} alt={`${item.title} 사진`} />
+            <img src={imageSrc} alt={`${item.title} 사진`} loading="lazy" decoding="async" />
             <span className="locked-image-hint">눌러서 크게 보기</span>
           </button>
         ) : null}
@@ -463,7 +525,7 @@ function SearchTab({ items, loading, loadError, onRetry }) {
   const inputRef = useRef(null)
   const suppressSubmitRef = useRef(false)
 
-  // 뒤로가기: 사진 크게 보기가 열려 있으면 먼저 닫습니다.
+  // 뒤로가기: 사진 크게 보기가 열려 있으면 먼저 닫습니다. (탭을 떠나면 App 이 숨겨 둔 탭의 레이어를 정리합니다)
   useBackLayer(Boolean(viewer), () => setViewer(null))
 
   const handleUnlocked = useCallback((id, content) => {
@@ -728,9 +790,19 @@ function useHolidayTheme() {
 
 /* ----------------------------------------------------------------- App */
 
+// 탭을 오갈 때 검색 탭이 다시 그려지지 않도록 메모합니다. (Keep-Alive 재전환 즉시 반응)
+const MemoSearchTab = memo(SearchTab)
+
 export default function App() {
   const [tab, setTab] = useState(readInitialTab)
   const [slideDir, setSlideDir] = useState('from-right')
+  // v58 — 한 번 연 탭은 언마운트하지 않고 숨겨 두는 Keep-Alive 목록 (관리자 탭은 기존처럼 열 때마다 마운트/해제)
+  const [visitedTabs, setVisitedTabs] = useState(() => (tab === 'admin' ? [] : [tab]))
+  const visibleTabs = useMemo(() => {
+    if (tab === 'admin' || visitedTabs.includes(tab)) return visitedTabs
+    // 새로 연 탭은 이번 렌더에서 바로 그려야 반응이 빠르므로 렌더 목록에 즉시 넣고, 아래 효과에서 상태로 확정합니다.
+    return [...visitedTabs, tab]
+  }, [visitedTabs, tab])
   const [initialCachedItems] = useState(() => (isSupabaseConfigured ? readItemsCache() : []))
   const [items, setItems] = useState(initialCachedItems)
   const [loading, setLoading] = useState(initialCachedItems.length === 0)
@@ -787,6 +859,65 @@ export default function App() {
 
   const tabRef = useRef(tab)
   tabRef.current = tab
+
+  // 방문한 탭 목록을 상태로 확정합니다. (이미 목록에 있으면 그대로 둡니다)
+  useEffect(() => {
+    if (visibleTabs !== visitedTabs) setVisitedTabs(visibleTabs)
+  }, [visibleTabs, visitedTabs])
+
+  // v58 — 탭별 스크롤 위치를 기억해 두었다가 돌아왔을 때 그 자리로 되돌립니다.
+  // 숨긴 탭은 display:none 이 되어 문서 높이가 바뀌므로, 스크롤 이벤트가 일어날 때마다 지금 탭 위치를 기록합니다.
+  const scrollByTabRef = useRef({})
+  useEffect(() => {
+    const onScroll = () => {
+      const current = tabRef.current
+      if (current === 'admin') return
+      scrollByTabRef.current[current] = window.scrollY || window.pageYOffset || 0
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    onScroll()
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  // 탭이 바뀐 직후(그리기 전)에 스크롤 위치를 되돌리고, 새 화면이 옆에서 살짝 밀려 들어오는 전환을 재생합니다.
+  // 전환은 transform·opacity 만 200ms 동안 GPU 합성으로 재생하고 끝나면 흔적을 남기지 않습니다.
+  const firstPaneRef = useRef(true)
+  useLayoutEffect(() => {
+    // 숨겨 둔 탭에서 열려 있던 펼침·지도·뷰어 레이어는 탭을 떠나는 순간 닫아 뒤로가기 기록을 정리합니다.
+    closeLayersOutsideScope(tab)
+
+    if (!firstPaneRef.current) {
+      // 처음 여는 탭은 맨 위(0)부터, 전에 보던 탭은 그때 보던 스크롤 자리로 되돌립니다.
+      const saved = scrollByTabRef.current[tab]
+      window.scrollTo(0, Math.max(0, saved === undefined ? 0 : saved))
+
+      const reduce =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const pane = document.querySelector(`.app-main .tab-pane[data-tab="${tab}"]`)
+      if (pane && !reduce && typeof pane.animate === 'function') {
+        const from = slideDir === 'from-left' ? 'translate3d(-16px, 0, 0)' : 'translate3d(16px, 0, 0)'
+        pane.animate(
+          [
+            { opacity: 0, transform: from },
+            { opacity: 1, transform: 'none' }
+          ],
+          { duration: 200, easing: 'ease-out' }
+        )
+      }
+    }
+    firstPaneRef.current = false
+  }, [tab, slideDir])
+
+  // v58 — 로그인해 앱 화면이 뜨면 유휴 시간에 탭별 청크를 미리 받아 둡니다.
+  // (절전 모드(saveData)·2G 에서는 건너뛰고, 탭 버튼을 누르는 순간에는 그때그때 받습니다)
+  useEffect(() => {
+    if (!canUseApp) return undefined
+    if (isLowDataNetwork()) return undefined
+    const ids = ['rnid', 'remote', 'policy', 'branch', 'contact']
+    if (isAdmin || demoMode) ids.push('admin')
+    return scheduleIdlePreload(ids)
+  }, [canUseApp, isAdmin, demoMode])
 
   // 뒤로가기로 이동한 기록의 주소가 지금 탭과 다른 해시를 가지고 있으면(예: 권한 확인 중 닫힌 관리자 탭 기록) 한 번 더 맞춥니다.
   useEffect(() => {
@@ -1151,6 +1282,7 @@ export default function App() {
               aria-label="관리자"
               title="관리자"
               aria-pressed={tab === 'admin'}
+              {...preloadProps('admin')}
             >
               <span className="admin-entry-label" aria-hidden="true">
                 관리자
@@ -1199,24 +1331,48 @@ export default function App() {
       ) : null}
 
       <main className="app-main">
-        {/* key={tab}: 탭이 바뀔 때마다 새 화면이 옆에서 살짝 밀려 들어오는 애니메이션 */}
-        <div key={tab} className={`tab-pane ${slideDir}`}>
-          {tab === 'search' ? (
-            <SearchTab items={items} loading={loading} loadError={loadError} onRetry={refreshItems} />
-          ) : (
-            <Suspense fallback={<div className="empty">불러오는 중…</div>}>
-              {tab === 'remote' ? (
-                <RemoteTab />
-              ) : tab === 'branch' ? (
-                <BranchTab showToast={showToast} />
-              ) : tab === 'contact' ? (
-                <ContactTab showToast={showToast} />
-              ) : tab === 'rnid' ? (
-                <RnidTab showToast={showToast} />
-              ) : tab === 'policy' ? (
-                <PolicyTab showToast={showToast} />
-              ) : tab === 'admin' && (isAdmin || demoMode) ? (
-                <AdminTab
+        {/* v58 — 한 번 연 탭은 hidden 으로만 숨겨 두고(Keep-Alive) 다시 누르면 그대로 보여 줍니다.
+            관리자 탭은 권한 확인·보안을 위해 기존처럼 이때만 마운트하고, 다른 탭으로 가면 해제합니다. */}
+        {TAB_ORDER.map((id) => {
+          if (!visibleTabs.includes(id)) return null
+          const isActive = tab === id
+          return (
+            <div
+              key={id}
+              className="tab-pane"
+              data-tab={id}
+              hidden={!isActive}
+              aria-hidden={isActive ? undefined : 'true'}
+            >
+              <TabScopeContext.Provider value={id}>
+                {id === 'search' ? (
+                  <MemoSearchTab
+                    items={items}
+                    loading={loading}
+                    loadError={loadError}
+                    onRetry={refreshItems}
+                  />
+                ) : id === 'remote' ? (
+                  <TabModule id="remote" />
+                ) : id === 'branch' ? (
+                  <TabModule id="branch" showToast={showToast} />
+                ) : id === 'contact' ? (
+                  <TabModule id="contact" showToast={showToast} />
+                ) : id === 'rnid' ? (
+                  <TabModule id="rnid" showToast={showToast} />
+                ) : (
+                  <TabModule id="policy" />
+                )}
+              </TabScopeContext.Provider>
+            </div>
+          )
+        })}
+        {tab === 'admin' ? (
+          <div className="tab-pane" data-tab="admin">
+            {isAdmin || demoMode ? (
+              <TabScopeContext.Provider value="admin">
+                <TabModule
+                  id="admin"
                   items={items}
                   session={session}
                   loading={loading}
@@ -1225,13 +1381,13 @@ export default function App() {
                   onRefresh={refreshItems}
                   showToast={showToast}
                 />
-              ) : (
-                /* 관리자 권한 확인 중이거나 비관리자라 검색 탭으로 이동하는 순간에는 관리자 화면을 그리지 않습니다 */
-                <div className="empty">불러오는 중…</div>
-              )}
-            </Suspense>
-          )}
-        </div>
+              </TabScopeContext.Provider>
+            ) : (
+              /* 관리자 권한 확인 중이거나 비관리자라 검색 탭으로 이동하는 순간에는 관리자 화면을 그리지 않습니다 */
+              <div className="empty">불러오는 중…</div>
+            )}
+          </div>
+        ) : null}
       </main>
 
       <nav className="tabbar" aria-label="주요 화면">
@@ -1251,6 +1407,7 @@ export default function App() {
           className={tab === 'remote' ? 'tab active' : 'tab'}
           onClick={() => selectTab('remote')}
           aria-current={tab === 'remote' ? 'page' : undefined}
+          {...preloadProps('remote')}
         >
           <span className="tab-icon">
             <TabRemoteIcon />
@@ -1262,6 +1419,7 @@ export default function App() {
           className={tab === 'rnid' ? 'tab active' : 'tab'}
           onClick={() => selectTab('rnid')}
           aria-current={tab === 'rnid' ? 'page' : undefined}
+          {...preloadProps('rnid')}
         >
           <span className="tab-icon">
             <TabRnidIcon />
@@ -1273,6 +1431,7 @@ export default function App() {
           className={tab === 'policy' ? 'tab active' : 'tab'}
           onClick={() => selectTab('policy')}
           aria-current={tab === 'policy' ? 'page' : undefined}
+          {...preloadProps('policy')}
         >
           <span className="tab-icon">
             <TabPolicyIcon />
@@ -1284,6 +1443,7 @@ export default function App() {
           className={tab === 'branch' ? 'tab active' : 'tab'}
           onClick={() => selectTab('branch')}
           aria-current={tab === 'branch' ? 'page' : undefined}
+          {...preloadProps('branch')}
         >
           <span className="tab-icon">
             <TabBranchIcon />
@@ -1295,6 +1455,7 @@ export default function App() {
           className={tab === 'contact' ? 'tab active' : 'tab'}
           onClick={() => selectTab('contact')}
           aria-current={tab === 'contact' ? 'page' : undefined}
+          {...preloadProps('contact')}
         >
           <span className="tab-icon">
             <TabContactIcon />

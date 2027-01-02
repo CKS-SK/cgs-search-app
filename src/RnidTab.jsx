@@ -235,7 +235,7 @@ async function copyText(text) {
 
 function RnidCard({ item, entries, filtered, tokens, onCopy, isFavorite, onToggleFavorite, distance }) {
   const [expanded, setExpanded] = useState(false)
-  // 뒤로가기: 펼친 RN ID 목록이 있으면 먼저 접습니다.
+  // 뒤로가기: 펼친 RN ID 목록이 있으면 먼저 접습니다. (탭을 떠나면 App 이 숨겨 둔 탭의 레이어를 정리합니다)
   useBackLayer(expanded, () => setExpanded(false))
 
   useEffect(() => {
