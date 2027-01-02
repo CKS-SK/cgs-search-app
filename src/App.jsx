@@ -1,5 +1,16 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { supabase, isSupabaseConfigured, ITEMS_TABLE } from './supabaseClient'
+import { supabase, isSupabaseConfigured, ITEMS_TABLE, MEMBER_PROFILES_TABLE, setRememberLogin, isMissingTableError } from './supabaseClient'
+import {
+  isAdminEmail,
+  loginIdentifierToEmail,
+  normalizeEmpId,
+  isValidEmpId,
+  isValidPassword,
+  isAutoApproveEmpId,
+  empIdToEmail,
+  translateAuthError,
+  statusLabel
+} from './authUtils'
 import { isLockedItem, decryptLockedBody, LOCK_ERROR_MESSAGE, formatDate, readDemoItems } from './itemUtils'
 import {
   SearchIcon,
@@ -10,6 +21,7 @@ import {
   PolicyIcon,
   CloseIcon,
   GearIcon,
+  UserIcon,
   TabSearchIcon,
   TabRemoteIcon,
   TabRnidIcon,
@@ -18,6 +30,7 @@ import {
   TabContactIcon,
 } from './icons'
 import InstallBanner from './InstallBanner'
+import AuthGate from './AuthGate'
 import SplashScreen, { shouldShowSplash } from './SplashScreen'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
@@ -224,14 +237,6 @@ function renderRich(text, tokens) {
   if (remaining) nodes.push(<span key={`t${nodes.length}`}>{highlight(remaining, tokens)}</span>)
 
   return nodes
-}
-
-function translateAuthError(message) {
-  const text = String(message || '')
-  if (/invalid login credentials/i.test(text)) return '이메일 또는 비밀번호가 맞지 않아요.'
-  if (/email not confirmed/i.test(text)) return '이메일 인증이 아직 안 됐어요. Supabase에서 계정을 확인해 주세요.'
-  if (/failed to fetch|network/i.test(text)) return '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'
-  return text || '로그인하지 못했어요.'
 }
 
 /* ---------------------------------------------------------------- 카드 */
@@ -642,6 +647,14 @@ export default function App() {
   const [loading, setLoading] = useState(initialCachedItems.length === 0)
   const [loadError, setLoadError] = useState('')
   const [session, setSession] = useState(null)
+  const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
+  const [profile, setProfile] = useState(null)
+  const [membershipReady, setMembershipReady] = useState(!isSupabaseConfigured)
+  const [profileError, setProfileError] = useState('')
+  const [profileMissingTable, setProfileMissingTable] = useState(false)
+  const [profileReloadKey, setProfileReloadKey] = useState(0)
+  const signedUpAutoRef = useRef(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   const [toast, setToast] = useState(null)
   const [bannerHidden, setBannerHidden] = useState(false)
   const [showSplash, setShowSplash] = useState(() => shouldShowSplash())
@@ -649,22 +662,43 @@ export default function App() {
   const toastTimer = useRef(null)
   const holiday = useHolidayTheme()
 
+  // 로그인·승인 상태 (데모 모드는 로그인 없이 예전처럼 전체 화면을 씁니다)
+  const demoMode = !isSupabaseConfigured
+  const userId = session?.user?.id || null
+  const adminByEmail = isAdminEmail(session?.user?.email)
+  const isAdmin =
+    !demoMode && (adminByEmail || (profile?.role === 'admin' && profile?.status === 'approved'))
+  const canUseApp =
+    demoMode ||
+    (Boolean(session) && (isAdmin || (membershipReady && profile?.status === 'approved')))
+
   // 뒤로가기: 검색 탭이 아닌 탭(리모컨 코드·RNID·지점 안내·연락처·정책·관리자)에서 누르면 검색 탭으로 돌아갑니다.
   useBackLayer(tab !== 'search', () => setTab('search'))
+  // 뒤로가기: 내 정보 시트가 열려 있으면 먼저 닫습니다.
+  useBackLayer(accountOpen, () => setAccountOpen(false))
+
+  // 일반 회원은 관리자 탭에 절대 들어갈 수 없습니다.
+  useEffect(() => {
+    if (tab === 'admin' && !isAdmin && !demoMode) setTab('search')
+  }, [tab, isAdmin, demoMode])
 
   const tabRef = useRef(tab)
   tabRef.current = tab
 
   /** 탭을 바꾸면서 새 화면이 어느 쪽에서 들어오는지 정해 슬라이드 느낌을 냅니다. */
-  const selectTab = useCallback((next) => {
-    const current = tabRef.current
-    if (current === next) return
-    hapticTap()
-    const from = TAB_ORDER.indexOf(current)
-    const to = TAB_ORDER.indexOf(next)
-    setSlideDir(from !== -1 && to !== -1 && to < from ? 'from-left' : 'from-right')
-    setTab(next)
-  }, [])
+  const selectTab = useCallback(
+    (next) => {
+      const current = tabRef.current
+      if (current === next) return
+      if (next === 'admin' && !isAdmin && !demoMode) return
+      hapticTap()
+      const from = TAB_ORDER.indexOf(current)
+      const to = TAB_ORDER.indexOf(next)
+      setSlideDir(from !== -1 && to !== -1 && to < from ? 'from-left' : 'from-right')
+      setTab(next)
+    },
+    [isAdmin, demoMode]
+  )
 
   // 좌우 스와이프(드래그)로 하단 탭 이동 — 왼쪽으로 밀면 다음 탭, 오른쪽으로 밀면 이전 탭.
   useEffect(() => {
@@ -765,18 +799,28 @@ export default function App() {
   const refreshItems = useCallback(() => loadItems(), [loadItems])
 
   useEffect(() => {
+    // 승인된 회원·관리자로 들어왔을 때만 자료를 불러옵니다. (RLS: 승인 회원만 조회)
+    if (!canUseApp) return
     // 캐시가 있으면 화면을 바로 띄우고, 최신 자료는 뒤에서 조용히 다시 받아 옵니다.
     loadItems({ background: initialCachedItems.length > 0 })
-  }, [loadItems, initialCachedItems.length])
+  }, [canUseApp, loadItems, initialCachedItems.length])
 
   useEffect(() => {
     if (!isSupabaseConfigured) return undefined
     let alive = true
-    supabase.auth.getSession().then(({ data }) => {
-      if (alive) setSession(data?.session ?? null)
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!alive) return
+        setSession(data?.session ?? null)
+        setAuthReady(true)
+      })
+      .catch(() => {
+        if (alive) setAuthReady(true)
+      })
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession ?? null)
+      setAuthReady(true)
     })
     return () => {
       alive = false
@@ -784,28 +828,171 @@ export default function App() {
     }
   }, [])
 
-  const signIn = useCallback(async (emailValue, passwordValue) => {
-    const email = String(emailValue || '').trim()
-    if (!email) throw new Error('이메일을 입력해 주세요.')
+  // 로그인한 회원의 승인 정보(user_profiles)를 불러옵니다.
+  // 관리자 이메일(vmfkznr@gmail.com)은 표가 아직 없어도 즉시 들어올 수 있게 건너뜁니다.
+  useEffect(() => {
+    if (!isSupabaseConfigured) return undefined
+    if (!userId) {
+      setProfile(null)
+      setProfileError('')
+      setProfileMissingTable(false)
+      setMembershipReady(true)
+      return undefined
+    }
+    if (adminByEmail) {
+      setProfile(null)
+      setProfileError('')
+      setProfileMissingTable(false)
+      setMembershipReady(true)
+      return undefined
+    }
+    let alive = true
+    setMembershipReady(false)
+    setProfileError('')
+    ;(async () => {
+      let lastError = null
+      // 가입 직후 트리거가 프로필을 만드는 순간과 겹칠 수 있어 잠깐씩 재시도합니다.
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const { data, error } = await supabase
+          .from(MEMBER_PROFILES_TABLE)
+          .select('id, emp_id, name, status, role, created_at, approved_at, approved_by')
+          .eq('id', userId)
+          .maybeSingle()
+        if (!alive) return
+        if (error) {
+          lastError = error
+          break
+        }
+        if (data) {
+          setProfile(data)
+          setProfileMissingTable(false)
+          setMembershipReady(true)
+          // 110 사번 자동 승인으로 가입한 직후라면 대기 화면 없이 바로 앱으로 들어오며 안내합니다.
+          if (
+            signedUpAutoRef.current &&
+            data.status === 'approved' &&
+            data.approved_by === 'auto(110)'
+          ) {
+            signedUpAutoRef.current = false
+            showToast('가입 및 자동 승인됐어요!')
+          }
+          return
+        }
+        if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 450))
+      }
+      if (!alive) return
+      setProfile(null)
+      if (lastError) {
+        if (isMissingTableError(lastError)) setProfileMissingTable(true)
+        else setProfileError(lastError.message || '회원 정보를 확인하지 못했어요.')
+      }
+      setMembershipReady(true)
+    })()
+    return () => {
+      alive = false
+    }
+  }, [userId, adminByEmail, profileReloadKey, showToast])
+
+  const signIn = useCallback(async (identifier, passwordValue, remember = true) => {
     if (!isSupabaseConfigured) {
-      setSession({ user: { email }, demo: true })
+      const email = String(identifier || '').trim()
+      if (!email) throw new Error('아이디를 입력해 주세요.')
+      setSession({ user: { id: 'demo', email, user_metadata: {} }, demo: true })
       return
     }
+    const email = loginIdentifierToEmail(identifier)
     if (!passwordValue) throw new Error('비밀번호를 입력해 주세요.')
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password: passwordValue })
-    if (error) throw new Error(translateAuthError(error.message))
+    setRememberLogin(Boolean(remember))
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password: passwordValue
+    })
+    if (error) throw new Error(translateAuthError(error.message, 'login'))
     setSession(data?.session ?? null)
+  }, [])
+
+  /** 회원가입: 이름·사번·비밀번호로 신청 → 승인 대기(pending) 상태가 됩니다. */
+  const signUp = useCallback(async ({ name, empId, password }) => {
+    if (!isSupabaseConfigured) throw new Error('지금은 데모 모드라 회원가입을 쓸 수 없어요.')
+    const cleanName = String(name || '').trim()
+    const normalized = normalizeEmpId(empId)
+    if (!cleanName) throw new Error('이름을 입력해 주세요.')
+    if (cleanName.length > 30) throw new Error('이름은 30자 이하로 입력해 주세요.')
+    if (!normalized) throw new Error('아이디(사번)를 입력해 주세요.')
+    if (!isValidEmpId(normalized)) {
+      throw new Error('아이디(사번)는 영문·숫자·하이픈(-)·밑줄(_)만 입력할 수 있어요.')
+    }
+    if (!isValidPassword(password)) throw new Error('비밀번호는 6자 이상으로 정해 주세요.')
+
+    setRememberLogin(true)
+    const { data, error } = await supabase.auth.signUp({
+      email: empIdToEmail(normalized),
+      password,
+      options: { data: { name: cleanName, emp_id: normalized } }
+    })
+    if (error) throw new Error(translateAuthError(error.message, 'signup'))
+    // 이메일 확인(Confirm email)이 켜져 있으면 이미 가입된 이메일에 identities가 빈 배열로 옵니다.
+    if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new Error('이미 가입 신청된 사번이에요.')
+    }
+    if (data?.session) {
+      setSession(data.session)
+      // 실제 승인 여부는 DB 트리거가 정하고, 여기서는 가입 직후 안내 토스트 판별에만 씁니다.
+      signedUpAutoRef.current = isAutoApproveEmpId(normalized)
+      return { pending: true }
+    }
+    // 세션이 없으면 이메일 확인 설정(Confirm email)이 켜져 있을 수 있습니다.
+    return { needsConfirm: true }
+  }, [])
+
+  const refreshMembership = useCallback(() => {
+    setProfileReloadKey((value) => value + 1)
   }, [])
 
   const signOut = useCallback(async () => {
     if (isSupabaseConfigured) await supabase.auth.signOut()
+    signedUpAutoRef.current = false
     setSession(null)
+    setProfile(null)
+    setProfileError('')
+    setProfileMissingTable(false)
+    setMembershipReady(true)
+    setAccountOpen(false)
+    setTab('search')
+    setItems([])
+    setLoading(true)
+    try {
+      localStorage.removeItem(ITEMS_CACHE_KEY)
+    } catch {
+      /* 무시 */
+    }
     showToast('로그아웃했어요.')
   }, [showToast])
 
   const handleAppInstalled = useCallback(() => {
     showToast('앱이 설치됐어요. 홈 화면의 ㅊㄱㅅ 아이콘으로 바로 열 수 있어요.')
   }, [showToast])
+
+  // 비로그인 또는 미승인(대기·거절·정지) 상태면 로그인·회원가입 화면만 보여 주고 앱 본문은 감춥니다.
+  if (!demoMode && !canUseApp) {
+    return (
+      <>
+        {showSplash ? <SplashScreen onDone={handleSplashDone} /> : null}
+        <AuthGate
+          booting={!authReady}
+          session={session}
+          profile={profile}
+          checking={Boolean(session) && !membershipReady}
+          profileError={profileError}
+          missingTable={profileMissingTable}
+          onSignIn={signIn}
+          onSignUp={signUp}
+          onRefresh={refreshMembership}
+          onSignOut={signOut}
+        />
+      </>
+    )
+  }
 
   return (
     <>
@@ -844,21 +1031,43 @@ export default function App() {
               dangerouslySetInnerHTML={{ __html: getHolidayIconSvg(holiday.id) }}
             />
           ) : null}
-          <button
-            type="button"
-            className={tab === 'admin' ? 'admin-entry active' : 'admin-entry'}
-            onClick={() => selectTab(tab === 'admin' ? 'search' : 'admin')}
-            aria-label="관리자"
-            title="관리자"
-            aria-pressed={tab === 'admin'}
-          >
-            <span className="admin-entry-label" aria-hidden="true">
-              관리자
-            </span>
-            <span className="admin-entry-circle" aria-hidden="true">
-              <GearIcon />
-            </span>
-          </button>
+          {isAdmin || demoMode ? (
+            <button
+              type="button"
+              className={tab === 'admin' ? 'admin-entry active' : 'admin-entry'}
+              onClick={() => selectTab(tab === 'admin' ? 'search' : 'admin')}
+              aria-label="관리자"
+              title="관리자"
+              aria-pressed={tab === 'admin'}
+            >
+              <span className="admin-entry-label" aria-hidden="true">
+                관리자
+              </span>
+              <span className="admin-entry-circle" aria-hidden="true">
+                <GearIcon />
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={accountOpen ? 'admin-entry active' : 'admin-entry'}
+              onClick={() => {
+                hapticTap()
+                setAccountOpen((value) => !value)
+              }}
+              aria-label="내 정보"
+              title="내 정보"
+              aria-haspopup="dialog"
+              aria-expanded={accountOpen}
+            >
+              <span className="admin-entry-label" aria-hidden="true">
+                내 정보
+              </span>
+              <span className="admin-entry-circle" aria-hidden="true">
+                <UserIcon />
+              </span>
+            </button>
+          )}
         </div>
         <HeaderClock holiday={holiday} />
       </header>
@@ -978,6 +1187,49 @@ export default function App() {
           연락처
         </button>
       </nav>
+
+      {accountOpen && !isAdmin ? (
+        <div
+          className="account-backdrop"
+          role="presentation"
+          onClick={() => setAccountOpen(false)}
+        >
+          <div
+            className="account-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="내 정보"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="account-sheet-handle" aria-hidden="true" />
+            <div className="account-sheet-head">
+              <span className="account-sheet-avatar" aria-hidden="true">
+                <UserIcon />
+              </span>
+              <div>
+                <p className="account-sheet-name">
+                  {profile?.name || session?.user?.user_metadata?.name || '회원'}
+                </p>
+                <p className="small">
+                  아이디(사번) {profile?.emp_id || session?.user?.user_metadata?.emp_id || '-'}
+                </p>
+              </div>
+            </div>
+            <div className="account-sheet-row">
+              <span className="small">회원 상태</span>
+              <span className={`member-badge status-${profile?.status || 'approved'}`}>
+                {statusLabel(profile?.status || 'approved')}
+              </span>
+            </div>
+            <button type="button" className="btn btn-ghost account-logout" onClick={signOut}>
+              로그아웃
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => setAccountOpen(false)}>
+              닫기
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {toast ? (
         <div className={toast.tone === 'error' ? 'toast toast-error' : 'toast'} role="status">
