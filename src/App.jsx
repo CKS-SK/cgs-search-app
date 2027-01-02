@@ -54,6 +54,45 @@ const ITEMS_CACHE_KEY = 'cgs-items-cache-v1'
 /** 좌우 스와이프로 오가는 하단 탭 순서 (탭바와 같은 순서) */
 const TAB_ORDER = ['search', 'remote', 'rnid', 'policy', 'branch', 'contact']
 
+/** 새로고침 뒤에도 보던 탭으로 돌아오기 위해 기억해 두는 값 (탭을 닫으면 사라지는 sessionStorage) */
+const TAB_STORAGE_KEY = 'cgs_last_tab_v1'
+const VALID_TABS = ['search', 'remote', 'rnid', 'policy', 'branch', 'contact', 'admin']
+
+/**
+ * 첫 화면에 보여 줄 탭을 정합니다.
+ * 1) 주소 해시(#rnid 등)가 있으면 그 탭, 2) 없으면 이 탭 세션에서 마지막에 보던 탭,
+ * 3) 둘 다 없으면 검색(첫 화면). 목록에 없는 값은 무시합니다.
+ */
+function readInitialTab() {
+  try {
+    const fromHash = window.location.hash.replace(/^#/, '').trim()
+    if (VALID_TABS.includes(fromHash)) return fromHash
+  } catch {
+    /* 해시를 읽지 못하면 저장된 탭으로 판단합니다 */
+  }
+  try {
+    const saved = window.sessionStorage.getItem(TAB_STORAGE_KEY)
+    if (saved && VALID_TABS.includes(saved)) return saved
+  } catch {
+    /* 저장소를 쓸 수 없으면 첫 화면으로 시작합니다 */
+  }
+  return 'search'
+}
+
+/** 지금 탭에 맞게 주소 해시를 고칩니다. (history.replaceState 라서 뒤로가기 기록은 그대로 유지됩니다) */
+function syncTabHash(tab) {
+  try {
+    const { pathname, search, hash } = window.location
+    const nextHash = tab === 'search' ? '' : `#${tab}`
+    if (hash === nextHash) return
+    const current = window.history.state
+    const state = current && typeof current === 'object' ? current : null
+    window.history.replaceState(state, '', `${pathname}${search}${nextHash}`)
+  } catch {
+    /* 주소를 바꾸지 못해도 탭은 그대로 동작합니다 */
+  }
+}
+
 /* ---------------------------------------------------- 좌우 스와이프 감지 */
 
 // 입력칸·지도·뷰어·탭바 안에서 시작한 터치는 스와이프로 보지 않습니다.
@@ -640,7 +679,7 @@ function useHolidayTheme() {
 /* ----------------------------------------------------------------- App */
 
 export default function App() {
-  const [tab, setTab] = useState('search')
+  const [tab, setTab] = useState(readInitialTab)
   const [slideDir, setSlideDir] = useState('from-right')
   const [initialCachedItems] = useState(() => (isSupabaseConfigured ? readItemsCache() : []))
   const [items, setItems] = useState(initialCachedItems)
@@ -671,19 +710,42 @@ export default function App() {
   const canUseApp =
     demoMode ||
     (Boolean(session) && (isAdmin || (membershipReady && profile?.status === 'approved')))
+  // 새로고침으로 'admin' 탭을 되살린 직후에는 로그인 세션·회원 정보를 읽기 전까지
+  // 관리자 여부를 확정할 수 없으므로, 확인이 끝난 뒤에만 비관리자를 검색 탭으로 보냅니다.
+  const adminAuthKnown = demoMode || (authReady && membershipReady)
 
   // 뒤로가기: 검색 탭이 아닌 탭(리모컨 코드·RNID·지점 안내·연락처·정책·관리자)에서 누르면 검색 탭으로 돌아갑니다.
   useBackLayer(tab !== 'search', () => setTab('search'))
   // 뒤로가기: 내 정보 시트가 열려 있으면 먼저 닫습니다.
   useBackLayer(accountOpen, () => setAccountOpen(false))
 
-  // 일반 회원은 관리자 탭에 절대 들어갈 수 없습니다.
+  // 탭이 바뀔 때마다(탭바·스와이프·뒤로가기 모두) 마지막 탭을 세션에 저장하고 주소 해시를 맞춥니다.
+  // history.replaceState 로 주소만 바꾸므로 useBackLayer 가 쌓은 뒤로가기 기록은 그대로 유지됩니다.
   useEffect(() => {
-    if (tab === 'admin' && !isAdmin && !demoMode) setTab('search')
-  }, [tab, isAdmin, demoMode])
+    try {
+      window.sessionStorage.setItem(TAB_STORAGE_KEY, tab)
+    } catch {
+      /* 저장을 못 해도 이번 화면은 그대로 동작합니다 */
+    }
+    syncTabHash(tab)
+  }, [tab])
+
+  // 일반 회원은 관리자 탭에 절대 들어갈 수 없습니다. (로그인·권한 확인이 끝난 뒤에만 판정)
+  useEffect(() => {
+    if (tab === 'admin' && !isAdmin && adminAuthKnown && !demoMode) setTab('search')
+  }, [tab, isAdmin, adminAuthKnown, demoMode])
 
   const tabRef = useRef(tab)
   tabRef.current = tab
+
+  // 뒤로가기로 이동한 기록의 주소가 지금 탭과 다른 해시를 가지고 있으면(예: 권한 확인 중 닫힌 관리자 탭 기록) 한 번 더 맞춥니다.
+  useEffect(() => {
+    const onPop = () => {
+      window.setTimeout(() => syncTabHash(tabRef.current), 0)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   /** 탭을 바꾸면서 새 화면이 어느 쪽에서 들어오는지 정해 슬라이드 느낌을 냅니다. */
   const selectTab = useCallback(
@@ -1103,7 +1165,7 @@ export default function App() {
                 <RnidTab showToast={showToast} />
               ) : tab === 'policy' ? (
                 <PolicyTab showToast={showToast} />
-              ) : (
+              ) : tab === 'admin' && (isAdmin || demoMode) ? (
                 <AdminTab
                   items={items}
                   session={session}
@@ -1113,6 +1175,9 @@ export default function App() {
                   onRefresh={refreshItems}
                   showToast={showToast}
                 />
+              ) : (
+                /* 관리자 권한 확인 중이거나 비관리자라 검색 탭으로 이동하는 순간에는 관리자 화면을 그리지 않습니다 */
+                <div className="empty">불러오는 중…</div>
               )}
             </Suspense>
           )}

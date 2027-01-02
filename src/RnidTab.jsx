@@ -90,6 +90,22 @@ const FUZZY_FIELDS = new Map(
 
 /** 사용자(기기·브라우저)별 즐겨찾기 — 이 기기의 localStorage 에 아파트 id 배열로만 저장합니다. */
 const FAVORITES_KEY = 'cgs_rnid_favorites_v1'
+/** 새로고침 뒤에도 보던 검색어·지역(동) 필터를 이어 보기 위한 세션 저장 키 (탭을 닫으면 사라짐) */
+const VIEW_STATE_KEY = 'cgs_rnid_view_v1'
+
+/** 세션에 저장해 둔 RNID 화면 상태를 읽습니다. 깨져 있거나 없으면 null. */
+function loadViewState() {
+  try {
+    const raw = window.sessionStorage.getItem(VIEW_STATE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
 /** 지역(동) 필터와 같은 줄에 쓰는 즐겨찾기 전용 필터 값 */
 const FAV_GROUP = '__rnid_favorites__'
 const VALID_IDS = new Set(RNID_ITEMS.map((item) => item.id))
@@ -342,8 +358,15 @@ function RnidSuggest({ suggestions, onPick }) {
 /* -------------------------------------------------------------- RNID 탭 */
 
 export default function RnidTab({ showToast }) {
-  const [query, setQuery] = useState('')
-  const [group, setGroup] = useState('전체')
+  // 새로고침으로 다시 열면 보던 검색어·지역 필터를 되살립니다. (없으면 예전처럼 빈 검색어·전체)
+  const [restoredView] = useState(loadViewState)
+  const [query, setQuery] = useState(() =>
+    typeof restoredView?.query === 'string' ? restoredView.query : ''
+  )
+  const [group, setGroup] = useState(() => {
+    const saved = restoredView?.group
+    return typeof saved === 'string' && (saved === FAV_GROUP || GROUPS.includes(saved)) ? saved : '전체'
+  })
   const [limit, setLimit] = useState(PAGE_SIZE)
   const [favorites, setFavorites] = useState(loadFavorites)
   const favoriteSet = useMemo(() => new Set(favorites), [favorites])
@@ -532,8 +555,25 @@ export default function RnidTab({ showToast }) {
     setLimit(PAGE_SIZE)
   }, [query, group])
 
-  // 검색어 통계 — 입력이 1.5초 멈추면 검색어와 결과 수(맞는 아파트 수)를 익명으로 조용히 기록합니다.
+  // 보던 검색어·지역 필터를 세션에 저장해 새로고침 뒤에도 그대로 이어 봅니다.
   useEffect(() => {
+    try {
+      window.sessionStorage.setItem(VIEW_STATE_KEY, JSON.stringify({ query, group }))
+    } catch {
+      /* 저장을 못 해도 이번 화면은 그대로 동작합니다 */
+    }
+  }, [query, group])
+
+  // 검색어 통계 — 입력이 1.5초 멈추면 검색어와 결과 수(맞는 아파트 수)를 익명으로 조용히 기록합니다.
+  // 새로고침으로 되살린 검색어는 다시 검색한 것이 아니므로 한 번 건너뜁니다.
+  const skipRestoredLogRef = useRef(
+    Boolean(typeof restoredView?.query === 'string' && restoredView.query.trim())
+  )
+  useEffect(() => {
+    if (skipRestoredLogRef.current) {
+      skipRestoredLogRef.current = false
+      return
+    }
     logSearchEvent({ tab: 'rnid', query, resultCount: result.list.length })
   }, [query, result.list.length])
 

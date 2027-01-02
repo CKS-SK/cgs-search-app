@@ -17,6 +17,12 @@ import { useEffect, useRef } from 'react'
 let seq = 0
 const layerStack = []
 
+// 새로고침하면 이 모듈이 새로 시작해 번호가 1부터 다시 매겨집니다.
+// 새로고침 전 화면에서 쌓인 방문 기록의 번호와 겹치지 않도록 실행마다 다른 접두사를 붙입니다.
+// (겹치면 새로고침 뒤 뒤로가기를 눌렀을 때 이전 화면의 기록을 내 기록으로 잘못 알아봅니다)
+const pageTag = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+const nextLayerId = () => `${pageTag}-${++seq}`
+
 function layerIdOf(state) {
   return state && typeof state === 'object' ? state.cgsLayerId : undefined
 }
@@ -30,7 +36,7 @@ export function useBackLayer(active, onClose) {
   useEffect(() => {
     if (!active) return undefined
 
-    const id = ++seq
+    const id = nextLayerId()
     layerStack.push(id)
     const previous = window.history.state
     const base = previous && typeof previous === 'object' ? previous : {}
