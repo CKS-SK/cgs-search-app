@@ -6,7 +6,7 @@
      모든 주소는 등록 범위(self.registration.scope) 기준 상대 경로로 계산합니다.
    =================================================================== */
 
-const CACHE_VERSION = 'cgs-search-v57'
+const CACHE_VERSION = 'cgs-search-v58'
 const SHELL_FILES = ['', 'index.html', 'manifest.webmanifest', 'icon.png', 'icon-192.png', 'store-icon-512.png']
 
 const scopeUrl = (path = '') => new URL(path, self.registration.scope).href
@@ -94,7 +94,7 @@ self.addEventListener('message', (event) => {
   }
 })
 
-/** 캐시에 있는 응답을 먼저 주고, 뒤에서 최신본으로 조용히 갱신합니다. */
+/** 캐시에 있는 응답을 먼저 주고, 뒤에서 최신본으로 조용히 갱신합니다. (정책 이미지·아이콘 등 고정 이름 자산) */
 async function cacheFirstWithRefresh(request) {
   const cache = await caches.open(CACHE_VERSION)
   const cached = await cache.match(request, { ignoreSearch: true })
@@ -110,6 +110,31 @@ async function cacheFirstWithRefresh(request) {
     return response
   } catch (error) {
     return cached || Response.error()
+  }
+}
+
+/** 파일 이름에 해시가 붙은 번들(/assets/*.js, *.css)인지 — 내용이 바뀌면 이름도 바뀌므로 재확인 없이 캐시를 그대로 씁니다. */
+function isHashedAsset(url) {
+  let scopePath = '/'
+  try {
+    scopePath = new URL(self.registration.scope).pathname
+  } catch (error) {
+    scopePath = '/'
+  }
+  return url.pathname.startsWith(`${scopePath}assets/`) && /\.(js|css)$/.test(url.pathname)
+}
+
+/** 해시된 번들 전용 Cache-First (v58) — 한 번 받은 청크는 네트워크 요청 없이 즉시 반환 */
+async function cacheFirstImmutable(request) {
+  const cache = await caches.open(CACHE_VERSION)
+  const cached = await cache.match(request, { ignoreSearch: true })
+  if (cached) return cached
+  try {
+    const response = await fetch(request)
+    if (response.ok) await cache.put(request, response.clone())
+    return response
+  } catch (error) {
+    return Response.error()
   }
 }
 
@@ -155,9 +180,11 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // 해시된 번들(첫 화면 엔트리 + React.lazy 로 나눈 탭별 청크 assets/*.js)은 모두
-  // 여기서 런타임 캐시에 저장되고, 다음부터는 캐시에서 바로 꺼내 씁니다.
+  // 해시된 번들(첫 화면 엔트리 + 탭별 청크 assets/*.js, *.css)은 Cache-First 로 즉시 꺼내 쓰고,
+  // 정책 이미지(policies/*.png)·아이콘처럼 이름이 고정된 자산은 즉시 캐시 반환 + 백그라운드 갱신입니다.
+  // (index.html·페이지 이동은 위에서 Network-First 로 배포를 놓치지 않습니다)
   if (inScope && !url.pathname.endsWith('.html')) {
-    event.respondWith(cacheFirstWithRefresh(request))
+    if (isHashedAsset(url)) event.respondWith(cacheFirstImmutable(request))
+    else event.respondWith(cacheFirstWithRefresh(request))
   }
 })
