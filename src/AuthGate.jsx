@@ -344,6 +344,8 @@ export default function AuthGate({
             <button type="submit" className="btn btn-primary auth-submit" disabled={busy}>
               {busy ? '로그인 중…' : '로그인'}
             </button>
+            {/* v56 — 로그인 화면에만 표시(회원가입 탭에는 같은 안내가 있어 넣지 않음) */}
+            <p className="auth-join-hint">회원가입 후 이용 가능합니다.</p>
           </form>
         ) : (
           <form className="stack auth-form" onSubmit={handleSignup} noValidate>

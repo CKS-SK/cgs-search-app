@@ -6270,6 +6270,20 @@ body:has(.auth-gate) {
   box-shadow: none;
 }
 
+/* ---------- 로그인 버튼 아래 안내 (v56) — 로그인 화면 전용 ---------- */
+
+.auth-gate .auth-join-hint {
+  margin: -3px 0 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  color: rgba(186, 230, 253, 0.88);
+  text-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+}
+
 .auth-gate .auth-help {
   margin: -2px 2px 0;
   font-size: 12.5px;
