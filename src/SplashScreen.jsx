@@ -13,7 +13,7 @@ export const SPLASH_SEEN_KEY = 'cgs_splash_seen_v1'
 const REDUCE_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 /** 세로 블루 스펙트럼 빛줄기 — l: 가로 위치(%), w: 폭(px), c: 색, o: 투명도, b: blur(px) */
-const BEAMS = [
+export const BEAMS = [
   { l: 5.9, w: 34, c: '#1e3a8a', o: 0.72, b: 10 },
   { l: 3.59, w: 4, c: '#60a5fa', o: 0.4, b: 2 },
   { l: 8.46, w: 3, c: '#60a5fa', o: 0.3, b: 2 },

@@ -1,8 +1,16 @@
 import { useState } from 'react'
 import { MIN_PASSWORD_LENGTH, normalizeEmpId, statusLabel } from './authUtils'
 import { hapticTap } from './haptic'
+import { BEAMS } from './SplashScreen'
 
 const LOGO_SRC = `${import.meta.env.BASE_URL}icon.png`
+
+/* 로그인·회원가입 화면 상단 안내 문구 (탭·상태에 따라 짧게 바뀝니다) */
+const HERO_SUBTITLE = {
+  login: '승인된 사번으로 로그인해 주세요',
+  signup: '가입 신청 후 관리자 승인을 받아 주세요',
+  status: '승인 상태를 확인해 주세요'
+}
 
 const STATUS_COPY = {
   pending: {
@@ -22,15 +30,39 @@ const STATUS_COPY = {
   }
 }
 
-function AuthFrame({ children }) {
+function AuthFrame({ subtitle, children }) {
   return (
     <div className="auth-gate">
+      {/* 배경 — 시네마 블랙 + 블루 방사형 글로우 + 세로 블루 스펙트럼 빛줄기 (외부 이미지 없음) */}
+      <div className="auth-bg" aria-hidden="true">
+        <div className="auth-bg-glow" />
+        <div className="auth-beams">
+          {BEAMS.map((beam, index) => (
+            <span
+              key={index}
+              className="auth-beam"
+              style={{
+                left: `${beam.l}%`,
+                width: `${beam.w}px`,
+                background: beam.c,
+                opacity: beam.o,
+                filter: `blur(${beam.b}px)`
+              }}
+            />
+          ))}
+        </div>
+        <div className="auth-bg-focus" />
+        <div className="auth-bg-vignette" />
+      </div>
+
       <div className="auth-hero">
         <div className="auth-hero-inner">
-          <img src={LOGO_SRC} alt="" className="auth-logo" />
+          <div className="auth-logo-glow">
+            <img src={LOGO_SRC} alt="" className="auth-logo" />
+          </div>
           <div className="auth-hero-text">
             <h1>ㅊㄱㅅ 자료검색</h1>
-            <p>검색 · 리모컨 · RNID · 정책 · 지점 · 연락처</p>
+            <p>{subtitle}</p>
           </div>
         </div>
       </div>
@@ -147,10 +179,15 @@ export default function AuthGate({
 
   const signedIn = Boolean(session)
   const loading = booting || (signedIn && checking && !profile)
+  const subtitle = signedIn
+    ? HERO_SUBTITLE.status
+    : tab === 'signup'
+      ? HERO_SUBTITLE.signup
+      : HERO_SUBTITLE.login
 
   if (loading) {
     return (
-      <AuthFrame>
+      <AuthFrame subtitle={subtitle}>
         <div className="auth-loading" role="status">
           <span className="auth-spinner" aria-hidden="true" />
           <p>{booting ? '불러오는 중…' : '승인 상태를 확인하는 중…'}</p>
@@ -169,7 +206,7 @@ export default function AuthGate({
     const noProfileSetup = !profile && missingTable
 
     return (
-      <AuthFrame>
+      <AuthFrame subtitle={subtitle}>
         <div className="login-card auth-card auth-status-card">
           <div className={`auth-status-emblem status-${status}`} aria-hidden="true">
             {copy.emblem}
@@ -230,7 +267,7 @@ export default function AuthGate({
   }
 
   return (
-    <AuthFrame>
+    <AuthFrame subtitle={subtitle}>
       <div className="login-card auth-card">
         <div className="auth-tabs" role="tablist" aria-label="로그인 또는 회원가입">
           <button
@@ -272,7 +309,7 @@ export default function AuthGate({
                 type="text"
                 value={loginId}
                 onChange={(event) => setLoginId(event.target.value)}
-                placeholder="사번 입력 (관리자는 이메일)"
+                placeholder="아이디 (사번) · 관리자는 이메일"
                 autoComplete="username"
                 autoCapitalize="characters"
                 autoCorrect="off"
@@ -316,7 +353,7 @@ export default function AuthGate({
                 type="text"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="이름 입력"
+                placeholder="이름"
                 autoComplete="name"
                 maxLength={30}
                 enterKeyHint="next"
@@ -329,7 +366,7 @@ export default function AuthGate({
                 type="text"
                 value={signupId}
                 onChange={(event) => setSignupId(event.target.value)}
-                placeholder="사번 입력 (영문·숫자)"
+                placeholder="아이디 (사번) · 영문·숫자"
                 autoComplete="username"
                 autoCapitalize="characters"
                 autoCorrect="off"
@@ -345,7 +382,7 @@ export default function AuthGate({
                 type="password"
                 value={signupPw}
                 onChange={(event) => setSignupPw(event.target.value)}
-                placeholder={`${MIN_PASSWORD_LENGTH}자 이상 입력`}
+                placeholder={`비밀번호 · ${MIN_PASSWORD_LENGTH}자 이상`}
                 autoComplete="new-password"
                 enterKeyHint="next"
                 required
@@ -357,7 +394,7 @@ export default function AuthGate({
                 type="password"
                 value={signupPw2}
                 onChange={(event) => setSignupPw2(event.target.value)}
-                placeholder="비밀번호 다시 입력"
+                placeholder="비밀번호 확인"
                 autoComplete="new-password"
                 enterKeyHint="done"
                 required
