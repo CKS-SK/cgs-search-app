@@ -107,13 +107,22 @@ export function translateAuthError(message, context = 'login') {
   if (/weak password|password.*too weak/i.test(text)) {
     return '더 안전한 비밀번호로 정해 주세요.'
   }
+  if (/should be different from the old password|same as the old password|new password should be different/i.test(text)) {
+    return '지금 쓰는 비밀번호와 다른 새 비밀번호로 정해 주세요.'
+  }
+  if (/reauthentication|reauth|requires.*re-?auth/i.test(text)) {
+    return '보안을 위해 다시 로그인한 뒤 변경해 주세요.'
+  }
+  if (/jwt expired|invalid jwt|invalid claim|token is expired|session.*(missing|expired|not found)/i.test(text)) {
+    return '로그인 정보가 만료됐어요. 다시 로그인한 뒤 시도해 주세요.'
+  }
   if (/rate limit|too many requests|over_email_send_rate_limit/i.test(text)) {
     return '시도가 너무 많아요. 잠시 후 다시 시도해 주세요.'
   }
   if (/failed to fetch|networkerror|network request failed/i.test(text)) {
     return '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.'
   }
-  return context === 'signup'
-    ? '가입 신청하지 못했어요. 잠시 후 다시 시도해 주세요.'
-    : '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.'
+  if (context === 'signup') return '가입 신청하지 못했어요. 잠시 후 다시 시도해 주세요.'
+  if (context === 'password') return '비밀번호를 변경하지 못했어요. 잠시 후 다시 시도해 주세요.'
+  return '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.'
 }

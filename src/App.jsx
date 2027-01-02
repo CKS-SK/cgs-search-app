@@ -31,6 +31,7 @@ import {
 } from './icons'
 import InstallBanner from './InstallBanner'
 import AuthGate from './AuthGate'
+import PasswordChangeForm from './PasswordChangeForm'
 import SplashScreen, { shouldShowSplash } from './SplashScreen'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
@@ -280,7 +281,7 @@ function renderRich(text, tokens) {
 
 /* ---------------------------------------------------------------- 카드 */
 
-function ItemCard({ item, tokens, onOpenImage, unlocked, onUnlocked }) {
+function ItemCard({ item, tokens, onOpenImage, unlocked, onUnlocked, openRequest = 0 }) {
   const locked = isLockedItem(item)
   const revealed = locked ? unlocked : null
   const [expanded, setExpanded] = useState(false)
@@ -288,6 +289,8 @@ function ItemCard({ item, tokens, onOpenImage, unlocked, onUnlocked }) {
   const [password, setPassword] = useState('')
   const [unlocking, setUnlocking] = useState(false)
   const [unlockError, setUnlockError] = useState('')
+  const cardRef = useRef(null)
+  const handledOpenRef = useRef(openRequest)
   // 뒤로가기: 비밀번호 입력칸 → 접기 → 원래 카드 순서로 되돌아가게 합니다.
   useBackLayer(unlockOpen, () => setUnlockOpen(false))
   useBackLayer(expanded, () => setExpanded(false))
@@ -295,6 +298,30 @@ function ItemCard({ item, tokens, onOpenImage, unlocked, onUnlocked }) {
   const imageSrc = locked ? (revealed ? revealed.imageDataUrl || null : null) : item.image_url || null
   const longBody = body.length > 150
   const showFull = expanded || !longBody || Boolean(revealed)
+
+  // v57 — 검색창에서 Enter 를 누르면 첫 번째 카드가 바로 열립니다.
+  // 잠긴 자료(미해제)는 잠금 해제 입력칸, 사진이 있는 자료는 이미지 뷰어,
+  // 긴 본문은 펼치기로 열고 카드를 화면 가운데로 가져옵니다.
+  useEffect(() => {
+    if (!openRequest || handledOpenRef.current === openRequest) return
+    handledOpenRef.current = openRequest
+    if (cardRef.current?.scrollIntoView) {
+      cardRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }
+    if (locked && !revealed) {
+      setUnlockOpen(true)
+      return
+    }
+    if (locked && revealed) {
+      if (revealed.imageDataUrl) onOpenImage(revealed.imageDataUrl)
+      return
+    }
+    if (item.image_url) {
+      onOpenImage(item.image_url)
+      return
+    }
+    if (longBody) setExpanded(true)
+  }, [openRequest, locked, revealed, item.image_url, longBody, onOpenImage])
 
   async function handleUnlock(event) {
     event.preventDefault()
@@ -318,6 +345,7 @@ function ItemCard({ item, tokens, onOpenImage, unlocked, onUnlocked }) {
 
   return (
     <article
+      ref={cardRef}
       className={locked && !revealed ? 'card card-locked' : 'card'}
       onClick={() => {
         if (locked && !revealed) setUnlockOpen(true)
@@ -431,7 +459,9 @@ function SearchTab({ items, loading, loadError, onRetry }) {
   const [activeTag, setActiveTag] = useState('')
   const [viewer, setViewer] = useState(null)
   const [unlockedMap, setUnlockedMap] = useState({})
+  const [openRequest, setOpenRequest] = useState(0)
   const inputRef = useRef(null)
+  const suppressSubmitRef = useRef(false)
 
   // 뒤로가기: 사진 크게 보기가 열려 있으면 먼저 닫습니다.
   useBackLayer(Boolean(viewer), () => setViewer(null))
@@ -508,6 +538,14 @@ function SearchTab({ items, loading, loadError, onRetry }) {
         onSubmit={(event) => {
           event.preventDefault()
           inputRef.current?.blur()
+          // 한글 IME 조합을 끝내는 Enter 라면 열지 않습니다.
+          if (suppressSubmitRef.current) return
+          // 검색어가 비어 있으면 Enter 로도 아무것도 열지 않습니다.
+          if (!query.trim()) return
+          const first = result.list[0]
+          if (!first) return
+          hapticTap()
+          setOpenRequest((value) => value + 1)
         }}
         role="search"
       >
@@ -519,6 +557,17 @@ function SearchTab({ items, loading, loadError, onRetry }) {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter') return
+            const native = event.nativeEvent || {}
+            // 한글 IME 조합 중(조합 확정용 Enter)에는 첫 결과를 열지 않습니다.
+            if (native.isComposing || native.keyCode === 229 || event.keyCode === 229) {
+              suppressSubmitRef.current = true
+              window.setTimeout(() => {
+                suppressSubmitRef.current = false
+              }, 350)
+            }
+          }}
           placeholder="키워드로 자료를 찾아보세요 (예: WiFi7 공유기)"
           aria-label="자료 검색"
           enterKeyHint="search"
@@ -558,7 +607,7 @@ function SearchTab({ items, loading, loadError, onRetry }) {
         </div>
       ) : result.list.length ? (
         <div className="card-list">
-          {result.list.map((item) => (
+          {result.list.map((item, index) => (
             <ItemCard
               key={item.id}
               item={item}
@@ -566,6 +615,7 @@ function SearchTab({ items, loading, loadError, onRetry }) {
               onOpenImage={setViewer}
               unlocked={unlockedMap[item.id] || null}
               onUnlocked={handleUnlocked}
+              openRequest={index === 0 ? openRequest : 0}
             />
           ))}
         </div>
@@ -1286,6 +1336,8 @@ export default function App() {
                 {statusLabel(profile?.status || 'approved')}
               </span>
             </div>
+            {/* v57 — 비밀번호 변경(버튼을 누르면 새 비밀번호 입력칸이 펼쳐집니다) */}
+            <PasswordChangeForm />
             <button type="button" className="btn btn-ghost account-logout" onClick={signOut}>
               로그아웃
             </button>

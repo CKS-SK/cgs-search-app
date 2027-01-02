@@ -4,6 +4,7 @@ import { PolicyIcon, CloseIcon } from './icons'
 import { useBackLayer } from './backNav'
 import { matchesKoreanToken, normalizeKoreanSearch } from './koreanSearch'
 import { logSearchEvent } from './searchLog'
+import { collectPolicyMonths, policyMonthKeysWithFallback } from './policyMonths'
 import ZoomableImageViewer from './ZoomableImageViewer'
 
 /**
@@ -19,6 +20,10 @@ import ZoomableImageViewer from './ZoomableImageViewer'
  */
 
 const POLICIES = Array.isArray(policiesData?.policies) ? policiesData.policies : []
+/** 월 표기가 없는 항목을 보정할 기준 달 (policies.json 의 updatedAt) */
+const POLICIES_UPDATED_AT = policiesData?.updatedAt || ''
+/** 월별 필터 칩 목록 — 자료에 있는 월이 자동으로 생기고 최신 월이 앞에 옵니다. */
+const POLICY_MONTHS = collectPolicyMonths(POLICIES, POLICIES_UPDATED_AT)
 
 /** public 폴더 기준 이미지 경로를 배포 경로(BASE_URL)에 맞춰 돌려줍니다. */
 function assetUrl(path) {
@@ -82,9 +87,12 @@ const SearchIcon = () => (
 
 export default function PolicyTab() {
   const [query, setQuery] = useState('')
+  const [month, setMonth] = useState('all')
   const [viewer, setViewer] = useState(null)
   const inputRef = useRef(null)
+  const suppressSubmitRef = useRef(false)
   const keyword = query.trim()
+  const activeMonth = month === 'all' ? null : POLICY_MONTHS.find((item) => item.key === month) || null
 
   // 뒤로가기: 크게 보기가 열려 있으면 먼저 닫습니다.
   useBackLayer(Boolean(viewer), () => setViewer(null))
@@ -109,12 +117,18 @@ export default function PolicyTab() {
 
   const result = useMemo(() => {
     const normalized = tokens.map(normalizeKoreanSearch).filter(Boolean)
-    if (!normalized.length) return POLICIES
-    return POLICIES.filter((policy) => {
+    const byMonth =
+      month === 'all'
+        ? POLICIES
+        : POLICIES.filter((policy) =>
+            policyMonthKeysWithFallback(policy, POLICIES_UPDATED_AT).includes(month)
+          )
+    if (!normalized.length) return byMonth
+    return byMonth.filter((policy) => {
       const haystack = policyHaystack(policy)
       return normalized.every((token) => matchesKoreanToken(haystack, token))
     })
-  }, [tokens])
+  }, [tokens, month])
 
   // 검색어 통계 — 입력이 1.5초 멈추면 검색어와 결과 수를 익명으로 조용히 기록합니다.
   useEffect(() => {
@@ -137,6 +151,12 @@ export default function PolicyTab() {
         onSubmit={(event) => {
           event.preventDefault()
           inputRef.current?.blur()
+          // 한글 IME 조합을 끝내는 Enter 라면 열지 않습니다.
+          if (suppressSubmitRef.current) return
+          // v57 — 검색어가 있을 때 Enter 를 누르면 첫 번째 정책 결과의 이미지 뷰어를 엽니다.
+          if (!keyword) return
+          const first = result[0]
+          if (first?.image) setViewer(first)
         }}
       >
         <span className="search-icon">
@@ -147,6 +167,17 @@ export default function PolicyTab() {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter') return
+            const native = event.nativeEvent || {}
+            // 한글 IME 조합 중(조합 확정용 Enter)에는 첫 결과를 열지 않습니다.
+            if (native.isComposing || native.keyCode === 229 || event.keyCode === 229) {
+              suppressSubmitRef.current = true
+              window.setTimeout(() => {
+                suppressSubmitRef.current = false
+              }, 350)
+            }
+          }}
           placeholder="키워드로 정책 자료 검색 (예: 12월, 스텐다드)"
           aria-label="정책 검색"
           enterKeyHint="search"
@@ -160,9 +191,35 @@ export default function PolicyTab() {
         ) : null}
       </form>
 
+      {POLICY_MONTHS.length ? (
+        <div className="policy-month-row" role="group" aria-label="월별 정책 필터">
+          <button
+            type="button"
+            className={month === 'all' ? 'chip policy-month-chip chip-active' : 'chip policy-month-chip'}
+            aria-pressed={month === 'all'}
+            onClick={() => setMonth('all')}
+          >
+            전체
+          </button>
+          {POLICY_MONTHS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className={month === item.key ? 'chip policy-month-chip chip-active' : 'chip policy-month-chip'}
+              aria-pressed={month === item.key}
+              onClick={() => setMonth((prev) => (prev === item.key ? 'all' : item.key))}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <div className="result-head">
         <span>
-          정책 자료 {result.length}건{keyword ? <em> · “{keyword}”</em> : null}
+          정책 자료 {result.length}건
+          {activeMonth ? <em> · {activeMonth.label}</em> : null}
+          {keyword ? <em> · “{keyword}”</em> : null}
         </span>
       </div>
 
@@ -204,24 +261,7 @@ export default function PolicyTab() {
               {policy.summary ? (
                 <p className="policy-summary">{highlight(policy.summary, tokens)}</p>
               ) : null}
-
-              {(policy.tags || []).length ? (
-                <div className="tag-row">
-                  {(policy.tags || []).map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      className="tag"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        setQuery(tag)
-                      }}
-                    >
-                      #{highlight(tag, tokens)}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
+              {/* 카드의 #해시태그 줄은 숨깁니다. 태그는 policyHaystack 검색에 계속 쓰입니다. */}
             </article>
           ))}
         </div>
@@ -231,14 +271,27 @@ export default function PolicyTab() {
             <PolicyIcon />
           </div>
           <p className="policy-empty-title">
-            {keyword ? `“${keyword}”에 맞는 정책 자료가 없어요.` : '등록된 정책 자료가 아직 없어요.'}
+            {keyword && activeMonth
+              ? `“${keyword}” · ${activeMonth.label}에 맞는 정책 자료가 없어요.`
+              : keyword
+                ? `“${keyword}”에 맞는 정책 자료가 없어요.`
+                : activeMonth
+                  ? `${activeMonth.label} 정책 자료가 아직 없어요.`
+                  : '등록된 정책 자료가 아직 없어요.'}
           </p>
           <p className="small">
-            {keyword ? '다른 키워드로 다시 검색해 보세요.' : '정책 자료가 등록되면 이곳에서 바로 확인할 수 있습니다.'}
+            {keyword || activeMonth
+              ? '다른 키워드나 다른 달을 선택해 보세요.'
+              : '정책 자료가 등록되면 이곳에서 바로 확인할 수 있습니다.'}
           </p>
           {keyword ? (
             <button type="button" className="btn btn-ghost" onClick={() => setQuery('')}>
               검색어 지우기
+            </button>
+          ) : null}
+          {activeMonth ? (
+            <button type="button" className="btn btn-ghost" onClick={() => setMonth('all')}>
+              전체 보기
             </button>
           ) : null}
         </div>
